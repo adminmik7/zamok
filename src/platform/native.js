@@ -107,6 +107,11 @@ export async function copyToClipboard(text) {
 
 export async function clearClipboard() {
   try {
+    // Overwrite with random data first for security, then clear
+    const random = crypto.random ? crypto.randomBytes(16) : new Uint16Array(16)
+    const bin = Array.from(random).map((b) => String.fromCharCode(b)).join('')
+    await Clipboard.write({ string: bin })
+    // Immediately overwrite with empty string
     await Clipboard.write({ string: '' })
   } catch {
     void 0
@@ -287,10 +292,20 @@ export async function shareFile(filename, content, title = 'Zamok — резер
       })
       const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache })
       await Share.share({ title, files: [uri], dialogTitle: title })
+      // Clean up temporary file from cache after sharing
+      try {
+        await Filesystem.deleteFile({ path: filename, directory: Directory.Cache })
+      } catch {
+        void 0
+      }
       return true
     } catch {
       // fall back to a browser download
     }
+  }
+  // Show warning for plain JSON export (data is encrypted but file format is not)
+  if (filename.endsWith('.json')) {
+    console.warn('Zamok: Экспортируемый файл .json не зашифрован — данные внутри защищены шифрованием, но сам файл не защищен')
   }
   const type = filename.endsWith('.json') ? 'application/json' : 'application/octet-stream'
   const blob = new Blob([content], { type })

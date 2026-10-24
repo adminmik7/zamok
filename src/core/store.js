@@ -101,11 +101,23 @@ export async function readSettings() {
   const native = await readNative(SETTINGS_KEY)
   const raw = native ?? readRaw(SETTINGS_KEY)
   if (!raw) return { ...DEFAULT_SETTINGS }
+  let parsed
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }
+    parsed = JSON.parse(raw)
   } catch {
     return { ...DEFAULT_SETTINGS }
   }
+  // Validate types of known settings keys
+  const safe = { ...DEFAULT_SETTINGS }
+  if (typeof parsed.autoLockMs === 'number') safe.autoLockMs = parsed.autoLockMs
+  if (typeof parsed.clipboardClearMs === 'number') safe.clipboardClearMs = parsed.clipboardClearMs
+  if (typeof parsed.biometrics === 'boolean') safe.biometrics = parsed.biometrics
+  if (typeof parsed.theme === 'string') safe.theme = parsed.theme
+  if (typeof parsed.sort === 'string') safe.sort = parsed.sort
+  if (typeof parsed.defaultCategory === 'string') safe.defaultCategory = parsed.defaultCategory
+  if (typeof parsed.serverProfile === 'string') safe.serverProfile = parsed.serverProfile
+  if (typeof parsed.secureScreen === 'boolean') safe.secureScreen = parsed.secureScreen
+  return safe
 }
 
 export async function writeSettings(settings) {

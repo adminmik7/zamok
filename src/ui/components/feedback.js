@@ -20,7 +20,8 @@ function host() {
     toastHost = el('div', {
       class:
         'toast-safe pointer-events-none fixed inset-x-0 bottom-0 z-[90] flex flex-col items-center gap-2 px-4',
-      id: 'toast-host'
+      id: 'toast-host',
+      'aria-live': 'polite'
     })
     document.body.append(toastHost)
   }
