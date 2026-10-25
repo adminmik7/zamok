@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS = {
   clipboardClearMs: 30000,
   biometrics: false,
   theme: 'dark',
-  sort: 'updated',
+  sort: 'title',
   defaultCategory: 'other',
   serverProfile: '',
   secureScreen: true

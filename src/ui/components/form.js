@@ -215,7 +215,7 @@ export function selectField({ label, value = '', options = [], onChange }) {
         ])
       })
     )
-    openModal({ title: label || 'Выберите значение', body })
+    openModal({ title: label || 'Выберите значение', body, centered: true })
   })
 
   sync()

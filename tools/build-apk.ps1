@@ -5,7 +5,16 @@ $env:GRADLE_USER_HOME = 'D:\dev\zamok\tools\gradle-home'
 $env:PATH = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\cmdline-tools\latest\bin;$env:ANDROID_HOME\platform-tools;$env:PATH"
 Set-Location 'D:\dev\zamok'
 $log = 'D:\dev\zamok\tools\gradle.log'
-"[$(Get-Date -Format HH:mm:ss)] web build start" | Out-File $log -Encoding utf8
+"[$(Get-Date -Format HH:mm:ss)] tests start" | Out-File $log -Encoding utf8
+& npm test *>> $log
+$tests = $LASTEXITCODE
+"[$(Get-Date -Format HH:mm:ss)] tests rc=$tests" | Out-File $log -Append -Encoding utf8
+if ($tests -ne 0) {
+    "[$(Get-Date -Format HH:mm:ss)] FAILED: tests, build skipped" | Out-File $log -Append -Encoding utf8
+    "DONE" | Out-File $log -Append -Encoding utf8
+    exit 1
+}
+"[$(Get-Date -Format HH:mm:ss)] web build start" | Out-File $log -Append -Encoding utf8
 & npm run sync *>> $log
 $web = $LASTEXITCODE
 "[$(Get-Date -Format HH:mm:ss)] web rc=$web" | Out-File $log -Append -Encoding utf8

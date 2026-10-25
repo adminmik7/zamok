@@ -1,4 +1,5 @@
 ﻿import { el, icon, ICONS, mount } from './ui/dom.js'
+import { selectField } from './ui/components/form.js'
 import { Vault, CATEGORIES, readSettings, writeSettings, removeVault, DEFAULT_SETTINGS, readCategories, writeCategories, vaultMetaStatus } from './core/store.js'
 import { isWebCryptoAvailable } from './core/crypto.js'
 import { pluralRecords } from './core/format.js'
@@ -164,6 +165,7 @@ function filteredItems() {
   const sort = state.settings.sort
   items.sort((a, b) => {
     if (sort === 'title') return a.title.localeCompare(b.title, 'ru')
+    if (sort === 'type') return (a.type || '').localeCompare(b.type || '', 'ru')
     if (sort === 'created') return b.createdAt - a.createdAt
     if (sort === 'favorite') return Number(b.favorite) - Number(a.favorite) || b.updatedAt - a.updatedAt
     return b.updatedAt - a.updatedAt
@@ -257,6 +259,22 @@ function vaultListScreen() {
 
   renderList()
 
+  const sortField = selectField({
+    value: state.settings.sort,
+    options: [
+      { value: 'title', label: 'По алфавиту' },
+      { value: 'created', label: 'По дате' },
+      { value: 'type', label: 'По типу' }
+    ],
+    onChange: (value) => {
+      state.settings.sort = value
+      applySettings({ sort: value })
+      renderList()
+    }
+  })
+
+  const sortWrap = el('div', { class: 'mt-3' }, [sortField])
+
   const chips = el('div', { class: 'no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-0.5' }, [
     categoryChip('all', 'Все', all.length, null),
     ...CATEGORIES.filter((category) => all.some((item) => item.category === category.id)).map((category) =>
@@ -312,6 +330,7 @@ function vaultListScreen() {
         ]),
         search
       ]),
+      sortWrap,
       chips
     ]),
     el('div', { class: 'flex-1 overflow-y-auto px-4 py-4 no-scrollbar' }, [listWrap]),
