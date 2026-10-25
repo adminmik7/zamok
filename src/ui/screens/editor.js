@@ -1,6 +1,7 @@
 import { el, icon, ICONS } from '../dom.js'
 import { field, textareaField, selectField, strengthMeter, dateField } from '../components/form.js'
 import { CATEGORIES } from '../../core/store.js'
+import { detectCardBrand } from '../../core/card-brand.js'
 import { openGenerator } from './generator.js'
 import { parseOtpUri } from '../../core/totp.js'
 import { toast, openModal, closeTopModal } from '../components/feedback.js'

@@ -4,7 +4,7 @@ import { openIconPicker, defaultAvatarIcon } from './detail.js'
 import { barcodeFor } from '../../core/barcode.js'
 import { barcodeSvg } from '../components/barcode.js'
 import { copyToClipboard, clearClipboard, hapticLight } from '../../platform/native.js'
-import { toast } from '../components/feedback.js'
+import { toast, openModal } from '../components/feedback.js'
 import { photoBlock } from '../components/photo.js'
 
 const maskedBarcode = (value) => {
@@ -121,8 +121,18 @@ export function loyaltyDetailScreen({
   const barcodeBlock = barcode
     ? el('div', { class: 'mt-4' }, [
         el('div', {
-          class: 'rounded-[6px] bg-white p-3 text-black',
-          'aria-label': 'Штрихкод'
+          class: 'cursor-pointer rounded-[6px] bg-white p-3 text-black transition active:scale-[0.99]',
+          'aria-label': 'Штрихкод, нажмите для увеличения',
+          onclick: () => {
+            if (!item.loyaltyBarcode) return
+            openModal({
+              title: 'Штрихкод',
+              centered: true,
+              body: el('div', { class: 'flex items-center justify-center rounded-[6px] bg-white p-6 text-black' }, [
+                barcodeSvg(item.loyaltyBarcode, { className: 'w-full max-w-2xl', moduleHeight: 90 })
+              ])
+            })
+          }
         }, [barcodeSvg(item.loyaltyBarcode, { className: 'w-full' })]),
         barcode.warning
           ? el('p', { class: 'mt-2 text-center text-xs text-warn-400', text: barcode.warning })
