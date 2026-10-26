@@ -1,0 +1,5 @@
+$env:JAVA_HOME = 'D:\dev\zamok\tools\jdk21'
+$env:ANDROID_HOME = 'D:\dev\zamok\tools\android-sdk'
+$env:GRADLE_USER_HOME = 'D:\dev\zamok\tools\gradle-home'
+Set-Location 'D:\dev\zamok\android'
+& '.\gradlew.bat' assembleDebug --no-daemon 2>&1 | Tee-Object -FilePath 'D:\dev\zamok\gradle-build3.log'
