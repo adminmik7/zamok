@@ -92,8 +92,9 @@ powershell -ExecutionPolicy Bypass -File tools\build-apk.ps1
 Релизы публикуются в GitHub (`adminmik7/zamok`) вручную: APK прикладывается к тегу `vX.Y`
 как asset. Токен лежит в `github_token` и исключён из git (`.gitignore`).
 
-Скрипт `tools\publish-release.mjs` делает это за один запуск: создаёт/обновляет релиз,
-заливает asset и обновляет README в репозитории.
+Скрипт `tools\publish-release.mjs` делает это за один запуск: создаёт/обновляет релиз
+и заливает asset. На GitHub публикуется только APK — исходники в репозитории на GitHub
+не пушатся, README удалённого репозитория скрипт не трогает.
 
 ```
 node tools\publish-release.mjs v1.1 "Замок 1.1" tools\release-notes-1.1.md build\apk\zamok-debug.apk zamok-1.1.apk
