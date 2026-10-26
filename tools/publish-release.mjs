@@ -62,6 +62,22 @@ await api(`https://uploads.github.com/repos/${owner}/${repo}/releases/${release.
 })
 console.log('asset uploaded', assetName, apk.length)
 
+// 3. README
+const readme = fs.readFileSync(path.join(process.cwd(), 'README.md'))
+const readmeText = readme.toString('utf8')
+const current = await api(`${base}/contents/README.md`)
+await api(`${base}/contents/README.md`, {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    message: `docs: описание для ${tag}`,
+    content: Buffer.from(readmeText, 'utf8').toString('base64'),
+    sha: current.sha,
+    branch: 'main'
+  })
+})
+console.log('readme updated')
+
 const check = await api(`${base}/releases/tags/${tag}`)
 console.log(JSON.stringify({
   tag: check.tag_name,
