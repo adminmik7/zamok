@@ -83,6 +83,17 @@ describe('list search', () => {
     search.value = 'нет таких'
     await waitFor(() => root.textContent.includes('Ничего не найдено'))
 
+    search.value = ''
+    search.dispatchEvent(new Event('search'))
+    expect(root.querySelector('input[type="search"]')).toBeNull()
+    await waitFor(() => root.textContent.includes('Яндекс'))
+
+    root.querySelector('button[aria-label="Поиск"]').click()
+    const search2 = await waitFor(() => root.querySelector('input[type="search"]'))
+    search2.value = 'нет таких'
+    search2.dispatchEvent(new Event('input'))
+    await waitFor(() => root.textContent.includes('Ничего не найдено'))
+
     root.querySelector('button[aria-label="Скрыть поиск"]').click()
     expect(root.querySelector('input[type="search"]')).toBeNull()
     await waitFor(() => root.textContent.includes('Яндекс'))

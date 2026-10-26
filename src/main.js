@@ -250,9 +250,18 @@ function vaultListScreen() {
 
   // Android keyboards and IME composition disagree on which events they send,
   // so every path runs the same filter.
-  for (const event of ['input', 'beforeinput', 'keyup', 'change', 'search', 'blur', 'compositionupdate', 'compositionend']) {
+  for (const event of ['input', 'beforeinput', 'keyup', 'change', 'blur', 'compositionupdate', 'compositionend']) {
     search.addEventListener(event, applyQuery)
   }
+  search.addEventListener('search', () => {
+    if (search.value) {
+      applyQuery()
+      return
+    }
+    state.searchOpen = false
+    state.query = ''
+    render()
+  })
 
   // Some soft keyboards report the typed text only when the keyboard closes.
   // While the field is focused, watch its value so the list stays live.
