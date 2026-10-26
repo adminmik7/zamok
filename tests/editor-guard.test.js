@@ -45,7 +45,7 @@ describe('discard protection in the editor', () => {
     expect(byAria(root, 'Отмена')).toBeTruthy()
 
     byText(document, 'Не сохранять').click()
-    await waitFor(() => root.querySelector('input[type="search"]'))
+    await waitFor(() => root.querySelector('button[aria-label="Добавить"]'))
     expect(root.textContent).not.toContain('Черновик')
   })
 
@@ -54,7 +54,7 @@ describe('discard protection in the editor', () => {
     await openEditor(root)
     byAria(root, 'Отмена').click()
 
-    await waitFor(() => root.querySelector('input[type="search"]'))
+    await waitFor(() => root.querySelector('button[aria-label="Добавить"]'))
     expect(document.body.textContent).not.toContain('Отменить изменения?')
   })
 })

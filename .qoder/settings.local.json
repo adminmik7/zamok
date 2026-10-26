@@ -6,7 +6,11 @@
       "Bash(grep -nE \"^\\(export \\)?\\(async \\)?function |^const [a-zA-Z]+ = \\(async \\)?\\\\\\(|^export |^// ===|^const routes|route\\\\\\(\" src/main.js | head -150)",
       "Bash(echo \"=== android java ===\" && find android/app/src -type f \\\\\\( -name \"*.java\" -o -name \"*.kt\" -o -name \"*.xml\" \\\\\\) | sort && echo \"=== build.gradle ===\" && cat android/app/build.gradle && echo \"=== manifest ===\" && cat android/app/src/main/AndroidManifest.xml)",
       "Bash(git log --oneline -15 && echo \"---\" && git status --short | head -30 && echo \"--- styles head ---\" && head -60 src/styles.css)",
-      "Bash(npm test 2>&1 | tail -30)"
+      "Bash(npm test 2>&1 | tail -30)",
+      "Bash(find \"D:/dev/zamok/src\" -type f | head -60 && echo --- && du -sh \"D:/dev/zamok/src\")",
+      "Bash(wc -l D:/dev/zamok/src/main.js D:/dev/zamok/src/core/*.js D:/dev/zamok/src/platform/*.js D:/dev/zamok/src/ui/*.js D:/dev/zamok/src/ui/components/*.js D:/dev/zamok/src/ui/screens/*.js | tail -1 && head -60 D:/dev/zamok/docs/DEVELOPMENT.md)",
+      "Bash(find:*)",
+      "Bash(grep -n -i \"открыт\\\\|TODO\\\\|остал\" D:/dev/zamok/docs/AUDIT.md | head -20; echo ---; git -C D:/dev/zamok log --oneline -8; echo ---; git -C D:/dev/zamok status -s | head)"
     ]
   }
 }

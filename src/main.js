@@ -110,6 +110,7 @@ function lockVault() {
   closeAllModals()
   state.screen = 'unlock'
   state.activeItemId = null
+  state.searchOpen = false
   autoBiometricPending = true
   render()
 }
@@ -313,6 +314,15 @@ function vaultListScreen() {
       onclick: openSettings
     }, [icon(ICONS.settings, 'w-5 h-5')]),
     el('button', {
+      class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${state.searchOpen ? 'text-brand-400' : 'text-ink-300'}`,
+      'aria-label': state.searchOpen ? 'Скрыть поиск' : 'Поиск',
+      onclick: () => {
+        state.searchOpen = !state.searchOpen
+        if (!state.searchOpen) state.query = ''
+        render()
+      }
+    }, [icon(ICONS.search, 'w-5 h-5')]),
+    el('button', {
       class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${favActive ? 'text-warn-400' : 'text-ink-300'}`,
       'aria-label': favActive ? 'Показать все записи' : 'Показать избранное',
       onclick: () => {
@@ -330,18 +340,26 @@ function vaultListScreen() {
   const rootNode = el('div', { class: 'relative flex h-full flex-col bg-ink-950' }, [
     el('div', { class: 'border-b border-ink-800/70 bg-ink-950/90 px-4 pt-4 pb-3 backdrop-blur-xl' }, [
       header,
-      el('div', { class: 'relative mt-3' }, [
-        el('span', { class: 'pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-500' }, [
-          icon(ICONS.search, 'w-4.5 h-4.5')
-        ]),
-        search
-      ]),
+      state.searchOpen
+        ? el('div', { class: 'relative mt-3' }, [
+            el('span', { class: 'pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-500' }, [
+              icon(ICONS.search, 'w-4.5 h-4.5')
+            ]),
+            search
+          ])
+        : null,
       sortWrap,
       chips
     ]),
     el('div', { class: 'flex-1 overflow-y-auto px-4 py-4 no-scrollbar' }, [listWrap]),
     el('div', { class: 'safe-bottom' })
   ])
+
+  if (state.searchOpen) {
+    setTimeout(() => {
+      if (search.isConnected) search.focus({ preventScroll: true })
+    }, 60)
+  }
 
   return { element: rootNode }
 }
@@ -351,6 +369,7 @@ const state = {
   screen: 'unlock',
   settings: { ...DEFAULT_SETTINGS },
   query: '',
+  searchOpen: false,
   category: 'all',
   activeItemId: null,
   editorItemId: null,
