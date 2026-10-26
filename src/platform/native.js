@@ -7,6 +7,7 @@ import { App } from '@capacitor/app'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { NativeBiometric } from '@capgo/capacitor-native-biometric'
+import { LocalNotifications } from '@capacitor/local-notifications'
 import { setPrivacyBlur } from '../ui/privacy.js'
 
 // Small native helper: launches the system package installer for a downloaded
@@ -63,6 +64,48 @@ export async function downloadApk(url, filename, onProgress) {
 export const isNative = () => {
   const cap = globalThis.Capacitor
   return Boolean(cap?.isNativePlatform?.())
+}
+
+const UPDATE_NOTIFICATION_ID = 1001
+let updateNotificationCallback = null
+
+export async function requestNotificationPermission() {
+  if (!isNative()) return false
+  try {
+    const status = await LocalNotifications.requestPermissions()
+    return status.granted === 'granted'
+  } catch {
+    return false
+  }
+}
+
+export function onUpdateNotificationTap(callback) {
+  updateNotificationCallback = callback
+  if (!isNative()) return
+  try {
+    LocalNotifications.addListener('localNotificationActionPerformed', () => {
+      if (updateNotificationCallback) updateNotificationCallback()
+    })
+  } catch {}
+}
+
+export async function showUpdateNotification(version, releaseUrl) {
+  if (!isNative()) return false
+  try {
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: UPDATE_NOTIFICATION_ID,
+        title: 'Zamok',
+        body: `Доступна версия ${version}`,
+        extra: { releaseUrl },
+        actionTypeId: 'tap-to-update',
+      }]
+    })
+    return true
+  } catch (error) {
+    console.error('showUpdateNotification failed:', error)
+    return false
+  }
 }
 
 export async function hapticLight() {

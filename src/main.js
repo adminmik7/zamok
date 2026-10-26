@@ -54,15 +54,19 @@ import {
   hapticLight,
   hapticMedium,
   installApk,
+  isNative,
   onAppStateChange,
   onBackButton,
+  onUpdateNotificationTap,
   openExternalUrl,
+  requestNotificationPermission,
   saveMasterCredential,
   saveServerToken,
   setSecureScreen,
   setupKeyboard,
   setupStatusBar,
-  shareFile
+  shareFile,
+  showUpdateNotification
 } from './platform/native.js'
 
 function scheduleLock() {
@@ -1313,6 +1317,7 @@ const UPDATE_NOTICE_TOAST_MS = 6000
 
 let updateNoticeVersion = ''
 let updateCheckTimer = null
+let pendingUpdateRelease = null
 
 async function notifyUpdate(version, release) {
   if (!appIsActive) return
@@ -1321,9 +1326,14 @@ async function notifyUpdate(version, release) {
   if (updateNoticeVersion === version) return
   if (!shouldNotifyUpdate({ screen: state.screen, version, seen })) return
   updateNoticeVersion = version
-  toast(`Доступна версия ${version}`, 'success', UPDATE_NOTICE_TOAST_MS, () => {
-    if (release) downloadUpdate(release)
-  })
+  pendingUpdateRelease = release
+  if (isNative()) {
+    await showUpdateNotification(version, release?.asset?.url)
+  } else {
+    toast(`Доступна версия ${version}`, 'success', UPDATE_NOTICE_TOAST_MS, () => {
+      if (release) downloadUpdate(release)
+    })
+  }
 }
 
 async function runManualUpdateCheck() {
@@ -1377,6 +1387,10 @@ async function bootstrap() {
   }
   await setupStatusBar()
   await setupKeyboard()
+  await requestNotificationPermission()
+  onUpdateNotificationTap(() => {
+    if (pendingUpdateRelease) downloadUpdate(pendingUpdateRelease)
+  })
   state.settings = await readSettings()
   applySecureScreen()
   const categories = await readCategories()
