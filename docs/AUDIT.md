@@ -24,11 +24,21 @@
 
 План: завести keystore, собирать `assembleRelease`, публиковать `zamok-release.apk`.
 
-### 3. Мастер-пароль и GitHub-токен читаются без биометрии `[открыто]`
+### 3. Мастер-пароль и GitHub-токен читаются без биометрии `[исправлено]`
 
 `src/platform/native.js` вызывает `NativeBiometric.setData({key, value})` без `accessControl`. При `accessControl = 0` плагин создаёт ключ AES в Keystore без `setUserAuthenticationRequired` (только StrongBox и `setUnlockedDeviceRequired`), поэтому `getData()` возвращает секрет без отпечатка. `getMasterCredential()` и `getServerToken()` — обычные функции; токен GitHub к тому же кэшируется в `serverTokenMemory` навсегда и не сбрасывается при `vault.lock()`. Биометрия сейчас — только UI-гейт.
 
 План: `accessControl: 2` + `authValidityDuration: 0` (в плагине есть путь через `AuthActivity`), либо шифрование мастер-пароля ключом с обязательной аутентификацией; сбрасывать `serverTokenMemory` при блокировке.
+
+Исправление (1.17.0):
+
+- `src/platform/native.js` — `saveMasterCredential`/`saveServerToken` пишут через `setData` с `accessControl: BIOMETRY_ANY (2)` и `authValidityDuration: 0`; ключ Keystore требует живой аутентификации на каждую операцию.
+- `getMasterCredential`/`getServerToken` читают через `getSecureData` — системный BiometricPrompt привязан CryptoObject'ом к конкретному чтению; `getData` для секретов не используется. Ошибки плагина проброшены вызывающему коду.
+- Legacy-миграция мастер-пароля: при коде 21 (секрет старого незащищённого формата) запись удаляется, пользователю нужен один ввод пароля; успешный разблок паролем пересохраняет credential под защищённым ключом.
+- Legacy-миграция токена: при коде 21 — один `verifyIdentity`, затем чтение, удаление и защищённая перезапись; без подтверждения биометрии legacy-токен не читается.
+- `serverTokenMemory` — кэш на время разблокированного хранилища, сбрасывается `clearSecretMemory()` в `lockVault()`.
+- Двойные промпты убраны: предварительные `verifyIdentity` убраны из разблокировки (`src/main.js` `requestBiometric`) и диалога включения биометрии — промпт теперь один, внутри защищённой операции. Классификация кодов ошибок — `src/core/biometric-errors.js`, тексты тостов там же.
+- Сборка: тесты 229/229, `npm run build` ОК.
 
 ## Высокие
 

@@ -5,6 +5,7 @@ import { isWebCryptoAvailable } from './core/crypto.js'
 import { pluralRecords } from './core/format.js'
 import { matchesQuery } from './core/search.js'
 import { shouldAutoPromptBiometric } from './core/biometric-policy.js'
+import { classifyBiometricError, BIOMETRIC_ERROR_MESSAGES } from './core/biometric-errors.js'
 import {
   checkForUpdate as checkForUpdateCore,
   compareVersions,
@@ -41,8 +42,8 @@ import {
 import { confirmDialog, promptDialog, openModal, toast, closeTopModal, closeAllModals } from './ui/components/feedback.js'
 import { hideSplash, whenSplashHidden } from './ui/splash.js'
 import {
-  biometricAuthenticate,
   biometricsAvailable,
+  clearSecretMemory,
   copyToClipboard,
   deleteMasterCredential,
   deleteServerToken,
@@ -102,6 +103,7 @@ function resetLockTimer() {
 
 function lockVault() {
   vault.lock()
+  clearSecretMemory()
   // Dialogs live in a body-level stack, not inside the screen, so without this
   // they stayed above the lock screen (photo viewer, card dialog, prompts) and
   // could still act on the already-locked vault.
@@ -404,6 +406,8 @@ async function renderUnlock() {
   const mode = status === 'ok' ? 'unlock' : status === 'corrupt' ? 'corrupt' : 'create'
   let busy = false
 
+  let credentialStale = false
+
   const submitPassword = async (password) => {
     if (busy) return true
     busy = true
@@ -421,6 +425,12 @@ async function renderUnlock() {
       }
       await vault.unlock(password)
       autoBiometricPending = false
+      if (credentialStale && state.settings.biometrics) {
+        suspendAutoLock()
+        const resaved = await saveMasterCredential(password)
+        resumeAutoLock()
+        if (resaved) credentialStale = false
+      }
       state.screen = 'list'
       render()
       return true
@@ -440,15 +450,20 @@ async function renderUnlock() {
       // The system dialog may push the app to the background on some ROMs:
       // the vault must not lock while the fingerprint is being checked.
       suspendAutoLock()
-      const confirmed = await biometricAuthenticate()
-      resumeAutoLock()
-      if (!confirmed) {
-        toast('Биометрия не подтверждена', 'error')
+      let password = null
+      try {
+        password = await getMasterCredential()
+      } catch (error) {
+        const kind = classifyBiometricError(error)
+        if (kind === 'legacy') {
+          await deleteMasterCredential()
+          credentialStale = true
+        }
+        toast(BIOMETRIC_ERROR_MESSAGES[kind], 'error')
         return
       }
-      const password = await getMasterCredential()
       if (!password) {
-        toast('Мастер-пароль не сохранён — введите его вручную', 'error')
+        toast(BIOMETRIC_ERROR_MESSAGES.unknown, 'error')
         return
       }
       try {
@@ -463,6 +478,7 @@ async function renderUnlock() {
         toast('Сохранённый пароль не подошёл — вход по биометрии отключён', 'error')
       }
     } finally {
+      resumeAutoLock()
       busy = false
     }
   }
@@ -871,22 +887,17 @@ function enableBiometricsDialog() {
               toast('Введите мастер-пароль', 'error')
               return false
             }
-            suspendAutoLock()
-            const confirmed = await biometricAuthenticate()
-            resumeAutoLock()
-            if (!confirmed) {
-              toast('Биометрия не подтверждена', 'error')
-              return false
-            }
             try {
               await vault.unlock(input.value)
             } catch {
               toast('Неверный мастер-пароль', 'error')
               return false
             }
+            suspendAutoLock()
             const saved = await saveMasterCredential(input.value)
+            resumeAutoLock()
             if (!saved) {
-              toast('Не удалось сохранить пароль в хранилище устройства', 'error')
+              toast('Не удалось сохранить пароль — биометрия не подтверждена', 'error')
               return false
             }
             enabled = true

@@ -6,9 +6,10 @@ import { Keyboard, KeyboardResize } from '@capacitor/keyboard'
 import { App } from '@capacitor/app'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-import { NativeBiometric } from '@capgo/capacitor-native-biometric'
+import { NativeBiometric, AccessControl } from '@capgo/capacitor-native-biometric'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { setPrivacyBlur } from '../ui/privacy.js'
+import { classifyBiometricError } from '../core/biometric-errors.js'
 
 // Small native helper: launches the system package installer for a downloaded
 // APK and opens links in the external browser.
@@ -212,28 +213,31 @@ export async function biometricsAvailable() {
   }
 }
 
-export async function biometricAuthenticate(reason = 'Разблокировать хранилище') {
-  // The system fingerprint dialog is a separate window: the vault screen
-  // would stay readable behind it, so it is blurred while the prompt is up.
+async function withPrivacyBlur(action) {
   const focused = document.activeElement
   const hadFocus = focused && typeof focused.focus === 'function' && document.contains(focused)
   setPrivacyBlur(true)
   if (hadFocus) focused.blur()
   try {
-    // verifyIdentity() resolves only on success and rejects on cancel/failure.
-    await NativeBiometric.verifyIdentity({
+    return await action()
+  } finally {
+    setPrivacyBlur(false)
+    if (hadFocus && document.contains(focused)) focused.focus()
+  }
+}
+
+export async function biometricAuthenticate(reason = 'Разблокировать хранилище') {
+  try {
+    await withPrivacyBlur(() => NativeBiometric.verifyIdentity({
       reason,
       title: 'Zamok',
       subtitle: 'Подтвердите личность',
       description: 'Введите отпечаток или PIN',
       negativeButtonText: 'Отмена'
-    })
+    }))
     return true
   } catch {
     return false
-  } finally {
-    setPrivacyBlur(false)
-    if (hadFocus && document.contains(focused)) focused.focus()
   }
 }
 
@@ -241,10 +245,28 @@ const MASTER_CREDENTIAL_KEY = 'zamok_master_credential'
 const SERVER_TOKEN_KEY = 'zamok_github_token'
 let serverTokenMemory = null
 
+const PROTECTED_WRITE_OPTIONS = {
+  accessControl: AccessControl.BIOMETRY_ANY,
+  authValidityDuration: 0,
+  title: 'Zamok',
+  negativeButtonText: 'Отмена'
+}
+
+const SECURE_READ_OPTIONS = {
+  title: 'Zamok',
+  subtitle: 'Подтвердите личность',
+  description: 'Введите отпечаток или PIN',
+  negativeButtonText: 'Отмена'
+}
+
 export async function saveMasterCredential(password) {
   if (!isNative()) return false
   try {
-    await NativeBiometric.setData({ key: MASTER_CREDENTIAL_KEY, value: password })
+    await withPrivacyBlur(() => NativeBiometric.setData({
+      ...PROTECTED_WRITE_OPTIONS,
+      key: MASTER_CREDENTIAL_KEY,
+      value: password
+    }))
     return true
   } catch {
     return false
@@ -253,12 +275,13 @@ export async function saveMasterCredential(password) {
 
 export async function getMasterCredential() {
   if (!isNative()) return null
-  try {
-    const result = await NativeBiometric.getData({ key: MASTER_CREDENTIAL_KEY })
+  return withPrivacyBlur(async () => {
+    const result = await NativeBiometric.getSecureData({
+      ...SECURE_READ_OPTIONS,
+      key: MASTER_CREDENTIAL_KEY
+    })
     return result?.value ?? null
-  } catch {
-    return null
-  }
+  })
 }
 
 export async function deleteMasterCredential() {
@@ -295,10 +318,32 @@ export async function saveServerToken(token) {
   if (!token) return false
   if (!isNative()) return false
   try {
-    await NativeBiometric.setData({ key: SERVER_TOKEN_KEY, value: token })
+    await withPrivacyBlur(() => NativeBiometric.setData({
+      ...PROTECTED_WRITE_OPTIONS,
+      key: SERVER_TOKEN_KEY,
+      value: token
+    }))
     return true
   } catch {
     return false
+  }
+}
+
+async function migrateLegacyServerToken() {
+  const confirmed = await biometricAuthenticate('Подтвердите биометрию для переноса токена')
+  if (!confirmed) return null
+  try {
+    const legacy = await NativeBiometric.getData({ key: SERVER_TOKEN_KEY })
+    if (!legacy?.value) return null
+    await NativeBiometric.deleteData({ key: SERVER_TOKEN_KEY })
+    await NativeBiometric.setData({
+      ...PROTECTED_WRITE_OPTIONS,
+      key: SERVER_TOKEN_KEY,
+      value: legacy.value
+    })
+    return legacy.value
+  } catch {
+    return null
   }
 }
 
@@ -306,12 +351,23 @@ export async function getServerToken() {
   if (serverTokenMemory) return serverTokenMemory
   if (!isNative()) return null
   try {
-    const result = await NativeBiometric.getData({ key: SERVER_TOKEN_KEY })
+    const result = await withPrivacyBlur(() => NativeBiometric.getSecureData({
+      ...SECURE_READ_OPTIONS,
+      key: SERVER_TOKEN_KEY
+    }))
     serverTokenMemory = result?.value || null
-  } catch {
-    serverTokenMemory = null
+  } catch (error) {
+    if (classifyBiometricError(error) === 'legacy') {
+      serverTokenMemory = await migrateLegacyServerToken()
+    } else {
+      serverTokenMemory = null
+    }
   }
   return serverTokenMemory
+}
+
+export function clearSecretMemory() {
+  serverTokenMemory = null
 }
 
 export async function deleteServerToken() {
