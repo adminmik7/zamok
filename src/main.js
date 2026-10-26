@@ -207,7 +207,7 @@ function vaultListScreen() {
     type: 'search',
     value: state.query,
     placeholder: 'Поиск по названию, логину, сайту',
-    class: 'w-full pl-11'
+    class: 'w-full pl-11 pr-11'
   })
 
   const renderList = () => {
@@ -354,7 +354,16 @@ function vaultListScreen() {
             el('span', { class: 'pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-500' }, [
               icon(ICONS.search, 'w-4.5 h-4.5')
             ]),
-            search
+            search,
+            el('button', {
+              class: 'absolute top-1/2 right-1.5 -translate-y-1/2 rounded-xl p-2 text-ink-500 transition active:scale-90 hover:bg-ink-800 hover:text-ink-200',
+              'aria-label': 'Закрыть поиск',
+              onclick: () => {
+                state.searchOpen = false
+                state.query = ''
+                render()
+              }
+            }, [icon(ICONS.close, 'w-4.5 h-4.5')])
           ])
         : null,
       sortWrap,

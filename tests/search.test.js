@@ -47,8 +47,14 @@ describe('list search', () => {
     await waitFor(() => root.querySelector('button[aria-label="Добавить"]'))
     expect(root.querySelector('input[type="search"]')).toBeNull()
     root.querySelector('button[aria-label="Поиск"]').click()
-    const search = await waitFor(() => root.querySelector('input[type="search"]'))
+    await waitFor(() => root.querySelector('input[type="search"]'))
     expect(root.textContent).toContain('Яндекс')
+
+    root.querySelector('button[aria-label="Закрыть поиск"]').click()
+    expect(root.querySelector('input[type="search"]')).toBeNull()
+
+    root.querySelector('button[aria-label="Поиск"]').click()
+    const search = await waitFor(() => root.querySelector('input[type="search"]'))
 
     search.value = 'яндекс'
     search.dispatchEvent(new Event('input'))

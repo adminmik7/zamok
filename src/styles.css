@@ -171,6 +171,9 @@
   input[type='date']::-webkit-calendar-picker-indicator {
     display: none;
   }
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
   select {
     @apply bg-ink-900 border border-ink-800 rounded-xl px-3 py-2.5 text-ink-50 outline-none;
   }
