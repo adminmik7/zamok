@@ -10,7 +10,7 @@ export function transferScreen({ mode = 'export', onBack, onFile, onServer }) {
         'flex w-full items-center gap-3 rounded-[6px] border border-ink-800 bg-ink-900/70 p-4 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-900',
       onclick: onClick
     }, [
-      el('span', { class: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-brand-300' }, [
+      el('span', { class: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-500/15 text-accent-400' }, [
         icon(iconPath, 'w-5 h-5')
       ]),
       el('span', { class: 'min-w-0 flex-1' }, [

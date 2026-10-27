@@ -139,7 +139,7 @@ export function emptyState({ title, description, actionLabel, onAction }) {
     ]),
     actionLabel
       ? el('button', {
-          class: 'rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-brand-400',
+          class: 'rounded-xl bg-accent-500 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-accent-400',
           text: actionLabel,
           onclick: onAction
         })

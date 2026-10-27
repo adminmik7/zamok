@@ -50,7 +50,7 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
   const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
   const submit = el('button', {
     class:
-      'flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 py-3.5 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-brand-400'
+      'flex w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 py-3.5 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400'
   }, [
     icon(isCreate ? ICONS.shield : ICONS.lock, 'w-5 h-5'),
     el('span', { text: isCreate ? 'Создать хранилище' : 'Разблокировать' })

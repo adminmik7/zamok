@@ -262,9 +262,9 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
 
 
   const totpBlock = item.totpSecret
-    ? el('div', { class: 'rounded-[6px] border border-brand-500/25 bg-brand-500/5 p-4' }, [
+    ? el('div', { class: 'rounded-[6px] border border-accent-500/25 bg-accent-500/5 p-4' }, [
         el('div', { class: 'flex items-center justify-between' }, [
-          el('span', { class: 'text-xs font-medium uppercase tracking-wide text-brand-300', text: 'Одноразовый код' }),
+          el('span', { class: 'text-xs font-medium uppercase tracking-wide text-accent-400', text: 'Одноразовый код' }),
           el('span', { class: 'text-xs text-ink-500', text: item.totpIssuer || 'TOTP' })
         ]),
         el('div', { class: 'mt-2 flex items-center justify-between gap-3' }, [
@@ -272,7 +272,7 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
           el('span', { class: 'font-mono text-sm text-ink-400', text: '00s' })
         ]),
         el('div', { class: 'mt-2 h-1 overflow-hidden rounded-full bg-ink-800' }, [
-          el('div', { class: 'h-full w-full bg-brand-500 transition-[width] duration-300' })
+          el('div', { class: 'h-full w-full bg-accent-500 transition-[width] duration-300' })
         ])
       ])
     : null
@@ -419,7 +419,7 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
     passwordRow,
     item.url
       ? fieldRow('Сайт', item.url, el('button', {
-          class: 'shrink-0 text-xs font-semibold text-brand-300 hover:text-brand-200',
+          class: 'shrink-0 text-xs font-semibold text-accent-400 hover:text-accent-400',
           text: 'Открыть',
           onclick: () => onOpenUrl(item.url)
         }))

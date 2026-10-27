@@ -91,7 +91,7 @@ export function strengthOf(value) {
   if (entropy < 28) return { score: 1, label: 'Слабый', entropy, color: 'bg-danger-500' }
   if (entropy < 40) return { score: 2, label: 'Средний', entropy, color: 'bg-warn-500' }
   if (entropy < 60) return { score: 3, label: 'Хороший', entropy, color: 'bg-accent-500' }
-  if (entropy < 80) return { score: 4, label: 'Надёжный', entropy, color: 'bg-brand-400' }
+  if (entropy < 80) return { score: 4, label: 'Надёжный', entropy, color: 'bg-accent-400' }
   return { score: 5, label: 'Отличный', entropy, color: 'bg-ok-500' }
 }
 

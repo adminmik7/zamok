@@ -63,7 +63,7 @@ export function newItemScreen({ onBack, onPick }) {
         el('span', { class: 'mt-0.5 block text-xs text-ink-500', text: type.description })
       ]),
       el('span', {
-        class: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white shadow-soft'
+        class: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-500 text-white shadow-soft'
       }, [icon(type.icon, 'w-5 h-5')])
     ])
   )

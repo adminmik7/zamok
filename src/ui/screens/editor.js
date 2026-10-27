@@ -310,7 +310,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
         beginPhotoPick(input)
       }
     }, [
-      el('span', { class: 'flex h-9 w-9 items-center justify-center rounded-full bg-brand-500/15 text-brand-300' }, [
+      el('span', { class: 'flex h-9 w-9 items-center justify-center rounded-full bg-accent-500/15 text-accent-400' }, [
         icon(iconPath, 'w-4.5 h-4.5')
       ]),
       el('span', { text: label })
@@ -443,7 +443,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
       text: item ? 'Изменить запись' : 'Новая запись'
     }),
     el('button', {
-      class: 'rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-brand-400',
+      class: 'rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-accent-400',
       text: 'Сохранить',
       onclick: save
     })

@@ -48,7 +48,7 @@ function createGenerator() {
     input.checked = state[key]
     const track = el('div', {
       class:
-        'relative h-6 w-11 shrink-0 rounded-full bg-ink-700 transition peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400/60'
+        'relative h-6 w-11 shrink-0 rounded-full bg-ink-700 transition peer-checked:bg-accent-500 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-400/60'
     })
     track.append(
       el('div', { class: 'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5' })
@@ -67,7 +67,7 @@ function createGenerator() {
     for (const button of modes.querySelectorAll('button')) {
       const active = button.dataset.mode === state.mode
       button.className = `rounded-xl px-3 py-2 text-sm font-semibold transition ${
-        active ? 'bg-brand-500 text-white shadow-soft' : 'bg-ink-800 text-ink-300 hover:bg-ink-700'
+        active ? 'bg-accent-500 text-white shadow-soft' : 'bg-ink-800 text-ink-300 hover:bg-ink-700'
       }`
     }
   }
@@ -85,7 +85,7 @@ function createGenerator() {
       min: isPassword ? 6 : 3,
       max: isPassword ? 64 : 8,
       value: isPassword ? state.length : state.words,
-      class: 'w-full accent-brand-500'
+      class: 'w-full accent-accent-500'
     })
     range.addEventListener('input', () => {
       if (isPassword) state.length = Number(range.value)

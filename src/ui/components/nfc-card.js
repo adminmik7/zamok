@@ -12,7 +12,7 @@ export function openNfcCardReader({ onResult, onClose } = {}) {
   const status = el('p', { class: 'text-center text-sm text-ink-300', text: 'Проверяю NFC…' })
 
   const body = el('div', { class: 'space-y-4 py-2' }, [
-    el('div', { class: 'flex justify-center text-brand-300' }, [icon(ICONS.nfc, 'w-10 h-10 animate-pulse')]),
+    el('div', { class: 'flex justify-center text-accent-400' }, [icon(ICONS.nfc, 'w-10 h-10 animate-pulse')]),
     status
   ])
 

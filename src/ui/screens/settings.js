@@ -57,7 +57,7 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
         'flex w-full items-center gap-3 rounded-[6px] border border-ink-800 bg-ink-900/60 p-3 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-900',
       onclick: onClick
     }, [
-      el('span', { class: 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-brand-300' }, [
+      el('span', { class: 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-500/15 text-accent-400' }, [
         icon(iconPath, 'w-4.5 h-4.5')
       ]),
       el('span', { class: 'min-w-0 flex-1' }, [
@@ -78,7 +78,7 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
   })
   const updateDownloadButton = el('button', {
     class:
-      'hidden w-full rounded-xl bg-brand-500 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-brand-400',
+      'hidden w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
     text: 'Скачать обновление',
     onclick: () => runUpdateDownload()
   })
@@ -103,7 +103,7 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
       idle: 'text-ink-400',
       checking: 'text-ink-400',
       current: 'text-ok-400',
-      available: 'text-brand-300',
+      available: 'text-accent-400',
       error: 'text-danger-400'
     }
     updateStatusText.textContent = labels[status] ?? labels.idle

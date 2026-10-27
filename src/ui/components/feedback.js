@@ -115,7 +115,7 @@ export function openModal({ title, subtitle, body, actions = [], dismissible = t
               action.danger
                 ? 'bg-danger-500/15 text-danger-400 hover:bg-danger-500/25'
                 : action.primary
-                  ? 'bg-brand-500 text-white hover:bg-brand-400 shadow-soft'
+                  ? 'bg-accent-500 text-white hover:bg-accent-400 shadow-soft'
                   : 'bg-ink-800 text-ink-200 hover:bg-ink-700'
             }`,
             onclick: (event) => {

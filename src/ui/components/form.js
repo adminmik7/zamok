@@ -109,9 +109,9 @@ function openDatePicker({ title, value, onPick }) {
         type: 'button',
         class: `flex h-9 items-center justify-center rounded-lg text-sm transition active:scale-90 ${
           isSelected
-            ? 'bg-brand-500 font-semibold text-white'
+            ? 'bg-accent-500 font-semibold text-white'
             : isToday
-              ? 'border border-brand-500/40 text-brand-200'
+              ? 'border border-accent-500/40 text-accent-400'
               : 'text-ink-200 hover:bg-ink-800'
         }`,
         text: String(day),
@@ -209,9 +209,9 @@ export function selectField({ label, value = '', options = [], onChange }) {
           el('span', { class: selected ? 'font-semibold text-ink-50' : 'text-ink-200', text: option.label }),
           el('span', {
             class: `flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-              selected ? 'border-brand-400' : 'border-ink-600'
+              selected ? 'border-accent-400' : 'border-ink-600'
             }`
-          }, [selected ? el('span', { class: 'h-2.5 w-2.5 rounded-full bg-brand-400' }) : null])
+          }, [selected ? el('span', { class: 'h-2.5 w-2.5 rounded-full bg-accent-400' }) : null])
         ])
       })
     )
@@ -233,7 +233,7 @@ export function switchField({ label, description = '', checked = false, onChange
   const knob = el('div', { class: 'absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition-transform' })
   const track = el('div', { class: 'relative h-7 w-12 shrink-0 rounded-full transition' }, [knob])
   const sync = () => {
-    track.className = `relative h-7 w-12 shrink-0 rounded-full transition ${on ? 'bg-brand-500' : 'bg-ink-700'}`
+    track.className = `relative h-7 w-12 shrink-0 rounded-full transition ${on ? 'bg-accent-500' : 'bg-ink-700'}`
     knob.className = `absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
       on ? 'translate-x-5' : ''
     }`

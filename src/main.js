@@ -1,4 +1,4 @@
-﻿import { el, icon, ICONS, mount } from './ui/dom.js'
+import { el, icon, ICONS, mount } from './ui/dom.js'
 import { selectField } from './ui/components/form.js'
 import { Vault, CATEGORIES, readSettings, writeSettings, removeVault, DEFAULT_SETTINGS, readCategories, writeCategories, vaultMetaStatus } from './core/store.js'
 import { isWebCryptoAvailable } from './core/crypto.js'
@@ -184,7 +184,7 @@ function categoryChip(id, label, count, color) {
   const active = state.category === id
   return el('button', {
     class: `flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${active
-      ? 'border-brand-500 bg-brand-500/15 text-brand-200'
+      ? 'border-accent-500 bg-accent-500/15 text-accent-400'
       : 'border-ink-800 bg-ink-900/60 text-ink-400 hover:border-ink-700 hover:text-ink-200'
     }`,
     onclick: () => {
@@ -323,7 +323,7 @@ function vaultListScreen() {
       onclick: openSettings
     }, [icon(ICONS.settings, 'w-5 h-5')]),
     el('button', {
-      class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${state.searchOpen ? 'text-brand-400' : 'text-ink-300'}`,
+      class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${state.searchOpen ? 'text-accent-400' : 'text-ink-300'}`,
       'aria-label': state.searchOpen ? 'Скрыть поиск' : 'Поиск',
       onclick: () => {
         state.searchOpen = !state.searchOpen
@@ -769,13 +769,13 @@ async function downloadUpdate(release) {
     return { ok: false }
   }
 
-  const fill = el('div', { class: 'h-full w-0 bg-brand-500 transition-[width] duration-200' })
+  const fill = el('div', { class: 'h-full w-0 bg-accent-500 transition-[width] duration-200' })
   const bar = el('div', { class: 'h-2 w-full overflow-hidden rounded-full bg-ink-800' }, [fill])
   const label = el('p', { class: 'text-center text-sm text-ink-300', text: 'Загрузка…' })
   let downloadedPath = ''
   const installButton = el('button', {
     class:
-      'hidden w-full rounded-xl bg-brand-500 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-brand-400',
+      'hidden w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
     text: 'Установить обновление',
     onclick: async () => {
       const result = await installApk(downloadedPath)
@@ -1234,7 +1234,7 @@ async function importBackupFromServer() {
               'flex w-full items-center gap-3 rounded-[6px] border border-ink-800 bg-ink-900/60 p-3 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-900',
             onclick: () => openServerBackup(backup)
           }, [
-            el('span', { class: 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-brand-300' }, [
+            el('span', { class: 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-500/15 text-accent-400' }, [
               icon(ICONS.cloud, 'w-4.5 h-4.5')
             ]),
             el('span', { class: 'min-w-0 flex-1' }, [
