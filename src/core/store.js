@@ -166,13 +166,16 @@ export async function writeVaultMeta(meta) {
   }
 }
 
-export async function removeVault() {
-  try {
-    await Preferences.remove({ key: VAULT_KEY })
-  } catch {
-    removeRaw(VAULT_KEY)
+export async function resetAll() {
+  for (const key of [VAULT_KEY, SETTINGS_KEY, CATEGORIES_KEY]) {
+    try {
+      await Preferences.remove({ key })
+    } catch {
+      void 0
+    }
+    removeRaw(key)
   }
-  removeRaw(VAULT_KEY)
+  CATEGORIES.splice(0, CATEGORIES.length, ...DEFAULT_CATEGORIES.map((category) => ({ ...category })))
 }
 
 export class Vault {

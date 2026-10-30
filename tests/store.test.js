@@ -1,10 +1,10 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { Vault, DEFAULT_SETTINGS, readSettings, writeSettings, removeVault, readCategories, writeCategories, DEFAULT_CATEGORIES, CATEGORIES, vaultMetaStatus } from '../src/core/store.js'
+import { Vault, DEFAULT_SETTINGS, readSettings, writeSettings, resetAll, readCategories, writeCategories, DEFAULT_CATEGORIES, CATEGORIES, vaultMetaStatus } from '../src/core/store.js'
 
 describe('store', () => {
   beforeEach(async () => {
     localStorage.clear()
-    await removeVault()
+    await resetAll()
   })
 
   it('creates vault and persists encrypted payload', async () => {
@@ -289,6 +289,25 @@ describe('store', () => {
     expect(await vaultMetaStatus()).toBe('missing')
     localStorage.setItem('zamok_vault_v1', '{not-json')
     expect(await vaultMetaStatus()).toBe('corrupt')
+  })
+
+  it('resetAll wipes vault, settings and categories', async () => {
+    const vault = new Vault()
+    await vault.create('master-password')
+    await writeSettings({ ...(await readSettings()), autoLockMs: 5000, serverProfile: 'zamok-abc123' })
+    await writeCategories([{ id: 'banks', label: 'Банки', color: '#123456' }])
+
+    await resetAll()
+
+    expect(await vaultMetaStatus()).toBe('missing')
+
+    const settings = await readSettings()
+    expect(settings.autoLockMs).toBe(DEFAULT_SETTINGS.autoLockMs)
+    expect(settings.serverProfile).toBe('')
+
+    const defaultIds = DEFAULT_CATEGORIES.map((category) => category.id)
+    expect((await readCategories()).map((category) => category.id)).toEqual(defaultIds)
+    expect(CATEGORIES.map((category) => category.id)).toEqual(defaultIds)
   })
 
   it('persists a custom icon and keeps it on later edits', async () => {

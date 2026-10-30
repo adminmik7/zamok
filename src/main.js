@@ -1,6 +1,6 @@
 import { el, icon, ICONS, mount } from './ui/dom.js'
 import { selectField } from './ui/components/form.js'
-import { Vault, CATEGORIES, readSettings, writeSettings, removeVault, DEFAULT_SETTINGS, readCategories, writeCategories, vaultMetaStatus } from './core/store.js'
+import { Vault, CATEGORIES, readSettings, writeSettings, resetAll, DEFAULT_SETTINGS, readCategories, writeCategories, vaultMetaStatus } from './core/store.js'
 import { isWebCryptoAvailable } from './core/crypto.js'
 import { pluralRecords } from './core/format.js'
 import { matchesQuery } from './core/search.js'
@@ -528,14 +528,17 @@ async function renderUnlock() {
     onReset: async () => {
       const yes = await confirmDialog({
         title: 'Создать новое хранилище?',
-        message: 'Повреждённые данные будут стёрты, восстановить их не получится.',
+        message: 'Повреждённые данные будут стёрты, восстановить их не получится. Вместе с ними удалятся категории, настройки, профиль и GitHub-токен.',
         confirmLabel: 'Стереть и начать',
         danger: true
       })
       if (!yes) return
-      await removeVault()
+      await resetAll()
       await deleteMasterCredential()
-      applySettings({ biometrics: false })
+      await deleteServerToken()
+      vault.lock()
+      clearSecretMemory()
+      state.settings = { ...DEFAULT_SETTINGS }
       autoBiometricPending = false
       render()
     }
@@ -1336,7 +1339,7 @@ async function importBackupText(text) {
 async function deleteVaultFlow() {
   const password = await promptDialog({
     title: 'Удалить хранилище?',
-    label: 'Все записи будут стёрты безвозвратно вместе с ключом и зашифрованными данными. Введите мастер-пароль, чтобы подтвердить.',
+    label: 'Все записи будут стёрты безвозвратно вместе с ключом и зашифрованными данными. Также удалятся категории, настройки, профиль и GitHub-токен. Резервные копии на сервере останутся. Введите мастер-пароль, чтобы подтвердить.',
     placeholder: 'Мастер-пароль',
     type: 'password',
     confirmLabel: 'Удалить всё'
@@ -1350,10 +1353,11 @@ async function deleteVaultFlow() {
     toast('Неверный мастер-пароль', 'error')
     return
   }
-  await removeVault()
+  await resetAll()
   await deleteMasterCredential()
+  await deleteServerToken()
   vault.lock()
-  applySettings({ biometrics: false })
+  state.settings = { ...DEFAULT_SETTINGS }
   toast('Хранилище удалено', 'success')
   state.screen = 'unlock'
   render()
