@@ -22,10 +22,20 @@ function poolFor(options) {
   return pool
 }
 
+function randomIndex(max) {
+  if (max <= 1) return 0
+  const limit = 256 - (256 % max)
+  let value = 0
+  do {
+    value = randomBytes(1)[0]
+  } while (value >= limit)
+  return value % max
+}
+
 function pick(pool, excludeSimilar) {
   const source = excludeSimilar ? pool.split('').filter((ch) => !SIMILAR.includes(ch)) : pool.split('')
   if (!source.length) return ''
-  return source[randomBytes(1)[0] % source.length]
+  return source[randomIndex(source.length)]
 }
 
 export function generatePassword(options = {}) {
@@ -46,7 +56,7 @@ export function generatePassword(options = {}) {
   if (opts.symbols) chars.push(pick(SYMBOLS, opts.excludeSimilar))
   while (chars.length < opts.length) chars.push(pick(pool, opts.excludeSimilar))
   for (let i = chars.length - 1; i > 0; i -= 1) {
-    const j = randomBytes(1)[0] % (i + 1)
+    const j = randomIndex(i + 1)
     const tmp = chars[i]
     chars[i] = chars[j]
     chars[j] = tmp
@@ -69,7 +79,7 @@ export const WORDS = [
 export function generatePassphrase(words = 4, separator = '-', capitalize = false) {
   const list = []
   for (let i = 0; i < words; i += 1) {
-    const word = WORDS[randomBytes(1)[0] % WORDS.length]
+    const word = WORDS[randomIndex(WORDS.length)]
     list.push(capitalize ? word[0].toUpperCase() + word.slice(1) : word)
   }
   return list.join(separator)

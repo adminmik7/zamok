@@ -10,6 +10,7 @@ import { NativeBiometric, AccessControl } from '@capgo/capacitor-native-biometri
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { setPrivacyBlur } from '../ui/privacy.js'
 import { classifyBiometricError } from '../core/biometric-errors.js'
+import { randomBytes } from '../core/crypto.js'
 
 // Small native helper: launches the system package installer for a downloaded
 // APK and opens links in the external browser.
@@ -85,8 +86,10 @@ export function onUpdateNotificationTap(callback) {
   updateNotificationCallback = callback
   if (!isNative()) return
   try {
-    LocalNotifications.addListener('localNotificationActionPerformed', () => {
-      if (updateNotificationCallback) updateNotificationCallback()
+    LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+      if (!updateNotificationCallback) return
+      const extra = event?.notification?.extra
+      updateNotificationCallback(extra && typeof extra === 'object' ? extra : null)
     })
   } catch {}
 }
@@ -153,7 +156,7 @@ export async function copyToClipboard(text) {
 export async function clearClipboard() {
   try {
     // Overwrite with random data first for security, then clear
-    const random = crypto.random ? crypto.randomBytes(16) : new Uint16Array(16)
+    const random = randomBytes(16)
     const bin = Array.from(random).map((b) => String.fromCharCode(b)).join('')
     await Clipboard.write({ string: bin })
     // Immediately overwrite with empty string

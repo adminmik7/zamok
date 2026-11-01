@@ -193,6 +193,9 @@ export class Vault {
   }
 
   async create(masterPassword) {
+    if (typeof masterPassword !== 'string' || masterPassword.length < 8) {
+      throw new Error('Master password must be at least 8 characters')
+    }
     try {
       const salt = randomSalt()
       const key = await deriveKey(masterPassword, salt)
@@ -213,9 +216,10 @@ export class Vault {
     if (!meta) throw new Error('Хранилище не найдено')
     const key = await deriveKey(masterPassword, meta.salt)
     const items = await decryptJson(key, { iv: meta.iv, data: meta.data })
+    if (!Array.isArray(items)) throw new Error('Vault payload is corrupt')
     this.key = key
     this.salt = meta.salt
-    this.items = items
+    this.items = items.filter((item) => item && typeof item === 'object')
     this.unlocked = true
     return this
   }
@@ -313,7 +317,8 @@ export class Vault {
     const meta = await readVaultMeta()
     if (!meta) throw new Error('Хранилище не найдено')
     const currentKey = await deriveKey(current, meta.salt)
-    const items = await decryptJson(currentKey, { iv: meta.iv, data: meta.data })
+    await decryptJson(currentKey, { iv: meta.iv, data: meta.data })
+    const items = this.items
     const salt = randomSalt()
     const key = await deriveKey(next, salt)
     const payload = await encryptJson(key, items)
@@ -391,7 +396,7 @@ export class Vault {
         String(item.cardNumber || '').replace(/\D/g, ''),
         String(item.passportSeries || '').trim().toLowerCase() + String(item.passportNumber || '').trim().toLowerCase(),
         String(item.totpSecret || '').trim().toLowerCase(),
-        String(item.notes || '').trim().toLowerCase().slice(0, 80)
+        String(item.notes || '').trim().toLowerCase()
       ].join('|')
     const known = new Set(this.items.map(signatureOf))
     let added = 0

@@ -6,6 +6,7 @@ import { pluralRecords } from './core/format.js'
 import { matchesQuery } from './core/search.js'
 import { shouldAutoPromptBiometric } from './core/biometric-policy.js'
 import { classifyBiometricError, BIOMETRIC_ERROR_MESSAGES } from './core/biometric-errors.js'
+import { clearFailures, registerFailure, remainingLockMs } from './core/attempt-limit.js'
 import {
   checkForUpdate as checkForUpdateCore,
   compareVersions,
@@ -438,6 +439,11 @@ function render() {
   resetLockTimer()
 }
 
+function attemptWaitMessage(waitMs) {
+  const seconds = Math.ceil(waitMs / 1000)
+  return `Слишком много попыток. Повторите через ${seconds} с.`
+}
+
 async function renderUnlock() {
   const status = await vaultMetaStatus()
   const mode = status === 'ok' ? 'unlock' : status === 'corrupt' ? 'corrupt' : 'create'
@@ -447,6 +453,13 @@ async function renderUnlock() {
 
   const submitPassword = async (password) => {
     if (busy) return true
+    if (mode === 'unlock') {
+      const waitMs = remainingLockMs('master')
+      if (waitMs > 0) {
+        toast(attemptWaitMessage(waitMs), 'error')
+        return false
+      }
+    }
     busy = true
     try {
       if (mode === 'create') {
@@ -462,6 +475,7 @@ async function renderUnlock() {
       }
       await vault.unlock(password)
       autoBiometricPending = false
+      clearFailures('master')
       if (credentialStale && state.settings.biometrics) {
         suspendAutoLock()
         const resaved = await saveMasterCredential(password)
@@ -473,6 +487,13 @@ async function renderUnlock() {
       return true
     } catch (error) {
       console.error(mode === 'create' ? 'Vault create failed:' : 'Vault unlock failed:', error)
+      if (mode === 'unlock') {
+        const waitMs = registerFailure('master')
+        if (waitMs > 0) {
+          toast(attemptWaitMessage(waitMs), 'error')
+          return false
+        }
+      }
       toast(mode === 'create' ? 'Не удалось создать хранилище' : 'Неверный мастер-пароль', 'error')
       return false
     } finally {
@@ -506,6 +527,7 @@ async function renderUnlock() {
       try {
         await vault.unlock(password)
         autoBiometricPending = false
+        clearFailures('master')
         hapticMedium()
         state.screen = 'list'
         render()
@@ -853,14 +875,21 @@ function openSettings() {
     onChangeMaster: () => {
       changeMasterDialog({
         onSubmit: async (current, next) => {
+          const waitMs = remainingLockMs('master')
+          if (waitMs > 0) {
+            toast(attemptWaitMessage(waitMs), 'error')
+            return false
+          }
           try {
             await vault.changeMasterPassword(current, next)
+            clearFailures('master')
             await deleteMasterCredential()
             if (state.settings.biometrics) await saveMasterCredential(next)
             hapticMedium()
             toast('Мастер-пароль изменён', 'success')
             return true
           } catch {
+            registerFailure('master')
             return false
           }
         }
@@ -1440,8 +1469,15 @@ async function bootstrap() {
   await setupStatusBar()
   await setupKeyboard()
   await requestNotificationPermission()
-  onUpdateNotificationTap(() => {
-    if (pendingUpdateRelease) downloadUpdate(pendingUpdateRelease)
+  onUpdateNotificationTap(async (extra) => {
+    let release = pendingUpdateRelease
+    if (!release) release = await readUpdateCache()
+    if (release && state.appVersion && compareVersions(release.version, state.appVersion) <= 0) return
+    if (!release) release = (await runUpdateCheck())?.release || null
+    if (!release?.asset?.url && extra?.releaseUrl) {
+      release = { ...release, asset: { ...release?.asset, url: extra.releaseUrl } }
+    }
+    if (release?.asset?.url) await downloadUpdate(release)
   })
   state.settings = await readSettings()
   applySecureScreen()
@@ -1455,7 +1491,7 @@ async function bootstrap() {
 
   onAppStateChange((isActive) => {
     appIsActive = isActive
-    if (!isActive && state.settings.autoLockMs > 0 && !autoLockSuspended) lockVault()
+    if (!isActive && !autoLockSuspended) lockVault()
     if (isActive) {
       scheduleUpdateCheck()
       tryAutoBiometric()
@@ -1467,7 +1503,7 @@ async function bootstrap() {
   onBackButton(navigateBack)
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.settings.autoLockMs > 0 && !autoLockSuspended) {
+    if (document.hidden && !autoLockSuspended) {
       lockVault()
     } else if (!document.hidden) {
       resetLockTimer()

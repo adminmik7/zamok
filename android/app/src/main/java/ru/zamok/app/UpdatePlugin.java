@@ -123,7 +123,13 @@ public class UpdatePlugin extends Plugin {
         }
 
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            Uri parsed = Uri.parse(url);
+            String scheme = parsed.getScheme();
+            if (scheme == null || (!scheme.equalsIgnoreCase("https") && !scheme.equalsIgnoreCase("http"))) {
+                call.reject("Unsupported URL scheme");
+                return;
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW, parsed);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getActivity().startActivity(intent);
             call.resolve(new JSObject());
