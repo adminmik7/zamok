@@ -3,8 +3,8 @@ import { categoryOf, readableInk } from './list.js'
 import { openIconPicker, defaultAvatarIcon } from './detail.js'
 import { barcodeFor } from '../../core/barcode.js'
 import { barcodeSvg } from '../components/barcode.js'
-import { copyToClipboard, clearClipboard, hapticLight } from '../../platform/native.js'
-import { toast, openModal } from '../components/feedback.js'
+import { hapticLight, setCheckoutMode } from '../../platform/native.js'
+import { openModal } from '../components/feedback.js'
 import { photoBlock } from '../components/photo.js'
 
 const maskedBarcode = (value) => {
@@ -18,29 +18,10 @@ export function loyaltyDetailScreen({
   onBack,
   onEdit,
   onToggleFavorite,
-  onAppearanceChange,
-  clipboardClearMs = 30000
+  onAppearanceChange
 }) {
   const category = categoryOf(item.category)
   const barcode = barcodeFor(item.loyaltyBarcode)
-  let clearTimer = null
-
-  const scheduleClear = () => {
-    if (clearTimer) clearTimeout(clearTimer)
-    if (clipboardClearMs > 0) {
-      clearTimer = setTimeout(async () => {
-        await clearClipboard()
-        toast('Буфер обмена очищен', 'info', 1600)
-      }, clipboardClearMs)
-    }
-  }
-
-  const copyBarcode = async () => {
-    await copyToClipboard(item.loyaltyBarcode)
-    hapticLight()
-    toast('Штрихкод скопирован', 'success', 1400)
-    scheduleClear()
-  }
 
   const star = icon(ICONS.star, 'w-5 h-5')
   if (item.favorite) star.setAttribute('fill', 'currentColor')
@@ -118,22 +99,44 @@ export function loyaltyDetailScreen({
     })
   })
 
+  const barcodeText = barcode ? barcode.text : ''
+  const barcodeDisplay = barcodeText.replace(/(.{4})(?=.)/g, '$1 ')
+
+  const openCheckout = () => {
+    hapticLight()
+    setCheckoutMode(true)
+    openModal({
+      title: item.title || 'Скидочная карта',
+      subtitle: 'На кассе',
+      fullscreen: true,
+      onClose: () => { setCheckoutMode(false) },
+      body: el('div', { class: 'flex h-full flex-col justify-center gap-6 pb-8' }, [
+        el('div', { class: 'rounded-[24px] bg-white px-5 py-6 text-black' }, [
+          barcodeSvg(item.loyaltyBarcode, { className: 'w-full', moduleHeight: 140 }),
+          el('p', {
+            class: 'mt-6 text-center text-2xl font-bold tracking-[0.08em] text-black',
+            text: barcodeDisplay
+          })
+        ]),
+        el('p', {
+          class: 'text-center text-sm text-ink-400',
+          text: 'Яркость увеличена, экран не гаснет'
+        })
+      ])
+    })
+  }
+
   const barcodeBlock = barcode
     ? el('div', { class: 'mt-4' }, [
         el('div', {
-          class: 'cursor-pointer rounded-[6px] bg-white p-3 text-black transition active:scale-[0.99]',
+          class: 'cursor-pointer rounded-[20px] bg-white p-4 pt-5 text-black transition active:scale-[0.99]',
           'aria-label': 'Штрихкод, нажмите для увеличения',
-          onclick: () => {
-            if (!item.loyaltyBarcode) return
-            openModal({
-              title: 'Штрихкод',
-              centered: true,
-              body: el('div', { class: 'flex items-center justify-center rounded-[6px] bg-white p-6 text-black' }, [
-                barcodeSvg(item.loyaltyBarcode, { className: 'w-full max-w-2xl', moduleHeight: 90 })
-              ])
-            })
-          }
-        }, [barcodeSvg(item.loyaltyBarcode, { className: 'w-full' })]),
+          onclick: openCheckout
+        }, [
+          barcodeSvg(item.loyaltyBarcode, { className: 'w-full', moduleHeight: 60 }),
+          el('p', { class: 'mt-4 text-center text-xl font-bold tracking-[0.08em] text-black', text: barcodeDisplay })
+        ]),
+        el('p', { class: 'mt-2 text-center text-xs text-ink-500', text: 'Нажмите, чтобы увеличить' }),
         barcode.warning
           ? el('p', { class: 'mt-2 text-center text-xs text-warn-400', text: barcode.warning })
           : null
@@ -146,28 +149,8 @@ export function loyaltyDetailScreen({
     barcodeBlock
   ])
 
-  const factRow = (label, value, action = null) =>
-    el('div', { class: 'border-b border-ink-800/70 px-4 py-3 last:border-0' }, [
-      el('p', { class: 'text-xs font-medium tracking-wide text-ink-500 uppercase', text: label }),
-      el('div', { class: 'mt-1 flex items-end justify-between gap-3' }, [
-        el('div', { class: 'min-w-0 flex-1 truncate text-sm text-ink-100' }, [value]),
-        action
-      ])
-    ])
-
-  const facts = el('div', { class: 'rounded-[6px] border border-ink-800 bg-ink-900/70' }, [
-    factRow('Штрихкод', item.loyaltyBarcode || '—', item.loyaltyBarcode
-      ? el('button', {
-          class: 'rounded-lg p-1.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
-          'aria-label': 'Скопировать штрихкод',
-          onclick: copyBarcode
-        }, [icon(ICONS.copy, 'w-4.5 h-4.5')])
-      : null)
-  ])
-
   const body = el('div', { class: 'space-y-4 pb-2' }, [
     hero,
-    facts,
     item.notes
       ? el('div', { class: 'rounded-[6px] border border-ink-800 bg-ink-900/70 p-4' }, [
           el('span', { class: 'text-xs font-medium uppercase tracking-wide text-ink-400', text: 'Заметки' }),

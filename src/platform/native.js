@@ -14,6 +14,7 @@ import { classifyBiometricError } from '../core/biometric-errors.js'
 // Small native helper: launches the system package installer for a downloaded
 // APK and opens links in the external browser.
 const Update = registerPlugin('Update')
+const Screen = registerPlugin('Screen')
 
 export async function installApk(path) {
   if (!isNative()) return { ok: false, error: 'установка доступна только в приложении' }
@@ -300,6 +301,16 @@ export async function setSecureScreen(enabled) {
     return { ok: true, enabled: Boolean(result?.enabled) }
   } catch {
     return { ok: false }
+  }
+}
+
+export async function setCheckoutMode(enabled) {
+  if (!isNative()) return false
+  try {
+    const result = await Screen.setCheckoutMode({ enabled: Boolean(enabled) })
+    return Boolean(result?.enabled)
+  } catch {
+    return false
   }
 }
 

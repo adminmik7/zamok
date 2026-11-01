@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         // "Update" plugin and the installer never opens.
         registerPlugin(UpdatePlugin.class);
         registerPlugin(NfcCardPlugin.class);
+        registerPlugin(ScreenPlugin.class);
         super.load();
     }
 

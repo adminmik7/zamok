@@ -302,7 +302,8 @@ describe('new item flow', () => {
 
     expect(view.element.textContent).toContain('Пятёрочка')
     expect(view.element.textContent).toContain('Скидочная карта')
-    expect(view.element.textContent).toContain('4006381333931')
+    expect(view.element.textContent).toContain('4006 3813 3393 1')
+    expect(view.element.textContent).toContain('Нажмите, чтобы увеличить')
     expect(view.element.querySelector('svg[aria-label^="Штрихкод"]')).toBeTruthy()
     expect(view.element.textContent).not.toContain('Категория')
 
@@ -312,10 +313,41 @@ describe('new item flow', () => {
     expect(badge.className).toContain('rounded-[6px]')
     expect(badge.className).not.toContain('rounded-full')
 
-    // The digits under the barcode were removed: the code is shown only as a
-    // picture, the copy button stays in the facts block.
-    const copyButtons = [...view.element.querySelectorAll('button[aria-label="Скопировать штрихкод"]')]
-    expect(copyButtons).toHaveLength(1)
+    // The code is printed under the bars; the barcode is not copied.
+    expect(view.element.querySelectorAll('button[aria-label="Скопировать штрихкод"]')).toHaveLength(0)
+
+    view.element.remove()
+  })
+
+  it('opens the checkout screen from the barcode card', () => {
+    const view = loyaltyDetailScreen({
+      item: {
+        id: '1',
+        type: 'loyalty',
+        title: 'Пятёрочка',
+        loyaltyBarcode: '4006381333931',
+        category: 'other',
+        favorite: false,
+        updatedAt: Date.now()
+      },
+      onBack: vi.fn(),
+      onEdit: vi.fn(),
+      onToggleFavorite: vi.fn(),
+      onAppearanceChange: vi.fn()
+    })
+    document.body.append(view.element)
+
+    view.element.querySelector('[aria-label="Штрихкод, нажмите для увеличения"]').click()
+
+    const overlay = document.querySelector('.fixed.inset-0.z-\\[80\\]')
+    expect(overlay).toBeTruthy()
+    expect(overlay.textContent).toContain('На кассе')
+    expect(overlay.textContent).toContain('4006 3813 3393 1')
+    expect(overlay.textContent).toContain('Яркость увеличена')
+    expect(overlay.querySelector('svg[aria-label^="Штрихкод"]')).toBeTruthy()
+
+    closeTopModal()
+    expect(document.body.textContent).not.toContain('На кассе')
 
     view.element.remove()
   })
