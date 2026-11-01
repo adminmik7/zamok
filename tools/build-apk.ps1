@@ -24,6 +24,7 @@ if ($web -ne 0) {
     exit 1
 }
 "[$(Get-Date -Format HH:mm:ss)] gradle build start" | Out-File $log -Append -Encoding utf8
+if (Test-Path 'D:\dev\zamok\android\app\build') { Remove-Item 'D:\dev\zamok\android\app\build' -Recurse -Force }
 Push-Location 'D:\dev\zamok\android'
 & '.\gradlew.bat' assembleDebug --no-daemon *>> $log
 $rc = $LASTEXITCODE
