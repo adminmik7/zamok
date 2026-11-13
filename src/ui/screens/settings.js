@@ -29,6 +29,13 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
     onChange: (value) => onChange({ clipboardClearMs: Number(value) })
   })
 
+  const themeField = switchField({
+    label: 'Тёмная тема',
+    description: 'Тёмное или светлое оформление интерфейса',
+    checked: settings.theme !== 'light',
+    onChange: (value) => onChange({ theme: value ? 'dark' : 'light' })
+  })
+
   const biometricsField = switchField({
     label: 'Вход по биометрии',
     description: biometricsAvailable
@@ -177,6 +184,7 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
     section('Безопасность', [
       autoLockField,
       clipboardField,
+      themeField,
       biometricsField,
       secureScreenField
     ]),

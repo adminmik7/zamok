@@ -56,6 +56,29 @@
   --animate-shimmer: shimmer 1.6s linear infinite;
 }
 
+html[data-theme='light'] {
+  color-scheme: light;
+  --color-ink-50: #0b0d12;
+  --color-ink-100: #141a25;
+  --color-ink-200: #1e2634;
+  --color-ink-300: #303a4b;
+  --color-ink-400: #414c60;
+  --color-ink-500: #586479;
+  --color-ink-600: #77839d;
+  --color-ink-700: #a3adc4;
+  --color-ink-800: #cbd3e4;
+  --color-ink-900: #e6eaf3;
+  --color-ink-950: #f4f6fb;
+}
+
+html[data-theme='light'] .shadow-soft {
+  --tw-shadow: 0 1px 0 0 rgb(255 255 255 / 0.6) inset, 0 12px 32px -12px rgb(15 23 42 / 0.25);
+}
+
+html[data-theme='light'] .shadow-lift {
+  --tw-shadow: 0 20px 48px -16px rgb(15 23 42 / 0.3);
+}
+
 @keyframes sheet-in {
   from { transform: translateY(6%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }

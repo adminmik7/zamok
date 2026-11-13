@@ -34,13 +34,13 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
     type: 'password',
     placeholder: isCreate ? 'Придумайте мастер-пароль' : 'Мастер-пароль',
     autocomplete: isCreate ? 'new-password' : 'current-password',
-    class: 'w-full px-12 text-center text-lg tracking-wide'
+    class: 'h-11 w-full px-12 text-center text-lg tracking-wide'
   })
   const confirm = el('input', {
     type: 'password',
     placeholder: 'Повторите мастер-пароль',
     autocomplete: 'new-password',
-    class: 'w-full px-12 text-center text-lg tracking-wide'
+    class: 'h-11 w-full px-12 text-center text-lg tracking-wide'
   })
   const withReveal = (input) => {
     const eye = revealToggle()
@@ -50,7 +50,7 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
   const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
   const submit = el('button', {
     class:
-      'flex w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 py-3.5 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400'
+      'flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400'
   }, [
     icon(isCreate ? ICONS.shield : ICONS.lock, 'w-5 h-5'),
     el('span', { text: isCreate ? 'Создать хранилище' : 'Разблокировать' })
@@ -122,7 +122,7 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
     biometricsReady
       ? el('button', {
           class:
-            'flex w-full items-center justify-center gap-2 rounded-2xl border border-ink-800 bg-ink-900/60 py-3 text-sm font-semibold text-ink-200 transition active:scale-[0.98] hover:bg-ink-800',
+            'flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
           onclick: async () => {
             await onBiometric()
           }

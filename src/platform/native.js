@@ -166,10 +166,11 @@ export async function clearClipboard() {
   }
 }
 
-export async function setupStatusBar() {
+export async function setupStatusBar(theme = 'dark') {
+  const light = theme === 'light'
   try {
-    await StatusBar.setStyle({ style: Style.Dark })
-    await StatusBar.setBackgroundColor({ color: '#0b0d12' })
+    await StatusBar.setStyle({ style: light ? Style.Light : Style.Dark })
+    await StatusBar.setBackgroundColor({ color: light ? '#f4f6fb' : '#0b0d12' })
   } catch {
     void 0
   }

@@ -181,6 +181,32 @@ describe('back navigation', () => {
     view.element.remove()
   })
 
+  it('switches the interface to light theme from the settings switch', () => {
+    const onChange = vi.fn()
+    const view = settingsScreen({
+      settings: { ...DEFAULT_SETTINGS, theme: 'dark' },
+      onBack: vi.fn(),
+      onChange,
+      onChangeMaster: vi.fn(),
+      onExport: vi.fn(),
+      onImport: vi.fn(),
+      onDeleteVault: vi.fn(),
+      biometricsAvailable: true
+    })
+
+    document.body.append(view.element)
+    const row = [...view.element.querySelectorAll('button')].find((node) =>
+      node.textContent.includes('Тёмная тема')
+    )
+    expect(row).toBeTruthy()
+    expect(row.getAttribute('aria-checked')).toBe('true')
+    row.click()
+
+    expect(onChange).toHaveBeenCalledWith({ theme: 'light' })
+
+    view.element.remove()
+  })
+
   it('settings header back button calls onBack', () => {    const onBack = vi.fn()
     const view = settingsScreen({
       settings: DEFAULT_SETTINGS,

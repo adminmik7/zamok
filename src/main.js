@@ -71,6 +71,31 @@ import {
   showUpdateNotification
 } from './platform/native.js'
 
+const THEME_CACHE_KEY = 'zamok:theme'
+
+try {
+  if (localStorage.getItem(THEME_CACHE_KEY) === 'light') {
+    document.documentElement.dataset.theme = 'light'
+  }
+} catch {
+  void 0
+}
+
+function applyTheme() {
+  const theme = state.settings.theme === 'light' ? 'light' : 'dark'
+  document.documentElement.dataset.theme = theme
+  try {
+    localStorage.setItem(THEME_CACHE_KEY, theme)
+  } catch {
+    void 0
+  }
+  const themeColor = document.querySelector('meta[name="theme-color"]')
+  if (themeColor) themeColor.setAttribute('content', theme === 'light' ? '#f4f6fb' : '#0b0d12')
+  const colorScheme = document.querySelector('meta[name="color-scheme"]')
+  if (colorScheme) colorScheme.setAttribute('content', theme === 'light' ? 'light' : 'dark')
+  setupStatusBar(theme)
+}
+
 function scheduleLock() {
   if (lockTimer) clearTimeout(lockTimer)
   lockTimer = null
@@ -149,6 +174,7 @@ function applySettings(patch) {
   state.settings = { ...state.settings, ...patch }
   writeSettings(state.settings)
   if (patch.secureScreen !== undefined) applySecureScreen()
+  if (patch.theme !== undefined) applyTheme()
   scheduleLock()
 }
 
@@ -305,12 +331,18 @@ function vaultListScreen() {
 
   const header = el('div', { class: 'flex items-center gap-3' }, [
     el('div', { class: 'flex min-w-0 flex-1 items-center gap-3' }, [
-      el('img', {
-        src: './logo.png',
-        alt: '',
-        'aria-hidden': 'true',
-        class: 'h-10 w-10 shrink-0'
-      }),
+      el('button', {
+        class: 'shrink-0 rounded-xl transition active:scale-90',
+        'aria-label': 'Настройки',
+        onclick: openSettings
+      }, [
+        el('img', {
+          src: './logo.png',
+          alt: '',
+          'aria-hidden': 'true',
+          class: 'h-10 w-10'
+        })
+      ]),
       el('div', { class: 'min-w-0' }, [
         el('h1', { class: 'text-xl font-semibold tracking-tight text-ink-50' }, [
           el('span', { class: 'text-gradient', text: 'Zamok' })
@@ -318,11 +350,6 @@ function vaultListScreen() {
         el('p', { class: 'text-xs text-ink-500', text: pluralRecords(all.length) })
       ])
     ]),
-    el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
-      'aria-label': 'Настройки',
-      onclick: openSettings
-    }, [icon(ICONS.settings, 'w-5 h-5')]),
     el('button', {
       class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${state.searchOpen ? 'text-accent-400' : 'text-ink-300'}`,
       'aria-label': state.searchOpen ? 'Скрыть поиск' : 'Поиск',
@@ -561,6 +588,7 @@ async function renderUnlock() {
       vault.lock()
       clearSecretMemory()
       state.settings = { ...DEFAULT_SETTINGS }
+      applyTheme()
       autoBiometricPending = false
       render()
     }
@@ -1387,6 +1415,7 @@ async function deleteVaultFlow() {
   await deleteServerToken()
   vault.lock()
   state.settings = { ...DEFAULT_SETTINGS }
+  applyTheme()
   toast('Хранилище удалено', 'success')
   state.screen = 'unlock'
   render()
@@ -1466,7 +1495,7 @@ async function bootstrap() {
   if (!isWebCryptoAvailable()) {
     toast('Web Crypto недоступен — шифрование невозможно', 'error', 8000)
   }
-  await setupStatusBar()
+  await setupStatusBar(document.documentElement.dataset.theme || 'dark')
   await setupKeyboard()
   await requestNotificationPermission()
   onUpdateNotificationTap(async (extra) => {
@@ -1480,6 +1509,7 @@ async function bootstrap() {
     if (release?.asset?.url) await downloadUpdate(release)
   })
   state.settings = await readSettings()
+  applyTheme()
   applySecureScreen()
   const categories = await readCategories()
   CATEGORIES.splice(0, CATEGORIES.length, ...categories)
