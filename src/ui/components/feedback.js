@@ -98,7 +98,7 @@ export function openModal({ title, subtitle, body, actions = [], dismissible = t
       ]),
       dismissible
         ? el('button', {
-            class: 'rounded-xl p-2 text-ink-400 transition hover:bg-ink-800 hover:text-ink-100',
+            class: 'rounded-[6px] p-2 text-ink-400 transition hover:bg-ink-800 hover:text-ink-100',
             onclick: close,
             'aria-label': 'Закрыть'
           }, [icon(ICONS.close, 'w-5 h-5')])
@@ -109,9 +109,10 @@ export function openModal({ title, subtitle, body, actions = [], dismissible = t
   if (actions.length) {
     panel.append(
       el('div', { class: 'mt-5 flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end' },
-        actions.map((action) =>
-          el('button', {
-            class: `rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+        actions.map((action) => {
+          let busy = false
+          return el('button', {
+            class: `rounded-[6px] px-4 py-2.5 text-sm font-semibold transition ${
               action.danger
                 ? 'bg-danger-500/15 text-danger-400 hover:bg-danger-500/25'
                 : action.primary
@@ -119,14 +120,18 @@ export function openModal({ title, subtitle, body, actions = [], dismissible = t
                   : 'bg-ink-800 text-ink-200 hover:bg-ink-700'
             }`,
             onclick: (event) => {
+              if (busy) return
               if (!action.onClick) {
                 close()
                 return
               }
               const result = action.onClick(event)
               if (result && typeof result.then === 'function') {
+                busy = true
                 result.then((value) => {
                   if (value !== false) close()
+                }).finally(() => {
+                  busy = false
                 })
                 return
               }
@@ -134,7 +139,7 @@ export function openModal({ title, subtitle, body, actions = [], dismissible = t
             },
             text: action.label
           })
-        )
+        })
       )
     )
   }

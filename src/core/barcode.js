@@ -104,7 +104,7 @@ function ean8Modules(code) {
   for (let index = 0; index < 4; index += 1) {
     bits += EAN13_L[Number(digits[index])]
   }
-  bits += '0000'
+  bits += '01010'
   for (let index = 4; index < 8; index += 1) {
     bits += EAN13_R[Number(digits[index])]
   }

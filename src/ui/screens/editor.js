@@ -62,6 +62,9 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
     totpSecret: item?.totpSecret ?? '',
     totpIssuer: item?.totpIssuer ?? '',
     totpAccount: item?.totpAccount ?? '',
+    totpDigits: item?.totpDigits ?? 6,
+    totpPeriod: item?.totpPeriod ?? 30,
+    totpAlgorithm: item?.totpAlgorithm ?? 'SHA1',
     type: item?.type ?? preset.type ?? 'login',
     cardNumber: item?.cardNumber ?? preset.cardNumber ?? '',
     cardExpiry: item?.cardExpiry ?? preset.cardExpiry ?? '',
@@ -230,7 +233,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
 
   const generateBtn = el('button', {
     class:
-      'flex w-full items-center justify-center gap-2 rounded-xl bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-[0.98] hover:bg-ink-700',
+      'flex w-full items-center justify-center gap-2 rounded-[6px] bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-[0.98] hover:bg-ink-700',
     onclick: () => {
       openGenerator((value) => {
         passwordField.input.value = value
@@ -251,7 +254,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
     }
   }, [favoriteIcon, favoriteLabel])
   const syncFavorite = () => {
-    favoriteBtn.className = `flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-semibold transition active:scale-[0.98] ${
+    favoriteBtn.className = `flex w-full items-center justify-center gap-2 rounded-[6px] border py-3 text-sm font-semibold transition active:scale-[0.98] ${
       draft.favorite
         ? 'border-warn-500/40 bg-warn-500/15 text-warn-400'
         : 'border-ink-800 bg-ink-900/60 text-ink-300 hover:border-ink-700 hover:bg-ink-800'
@@ -268,6 +271,9 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
       if (parsed) {
         totpField.input.value = parsed.secret
         issuerField.input.value = parsed.issuer || issuerField.input.value
+        draft.totpDigits = parsed.digits
+        draft.totpPeriod = parsed.period
+        draft.totpAlgorithm = parsed.algorithm
         toast('TOTP-ключ распознан', 'success', 1600)
       } else {
         toast('Не удалось разобрать ссылку TOTP', 'error', 2000)
@@ -304,7 +310,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
     el('button', {
       type: 'button',
       class:
-        'flex w-full items-center gap-3 rounded-xl border border-ink-800 bg-ink-900/60 p-3 text-left text-sm font-semibold text-ink-200 transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-800',
+        'flex w-full items-center gap-3 rounded-[6px] border border-ink-800 bg-ink-900/60 p-3 text-left text-sm font-semibold text-ink-200 transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-800',
       onclick: () => {
         closeTopModal()
         beginPhotoPick(input)
@@ -324,7 +330,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
     photoPreview.replaceChildren(
       ...(photoValue
         ? [
-            el('div', { class: 'relative overflow-hidden rounded-xl border border-ink-800' }, [
+            el('div', { class: 'relative overflow-hidden rounded-[6px] border border-ink-800' }, [
               el('img', { src: photoValue, alt: 'Фото записи', class: 'max-h-48 w-full object-cover' }),
               el('button', {
                 type: 'button',
@@ -371,7 +377,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
   const photoButton = el('button', {
     type: 'button',
     class:
-      'flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink-700 py-2.5 text-sm font-semibold text-ink-300 transition active:scale-[0.98] hover:border-ink-600 hover:bg-ink-900',
+      'flex w-full items-center justify-center gap-2 rounded-[6px] border border-dashed border-ink-700 py-2.5 text-sm font-semibold text-ink-300 transition active:scale-[0.98] hover:border-ink-600 hover:bg-ink-900',
     onclick: pickPhoto
   }, [icon(ICONS.camera, 'w-4.5 h-4.5'), photoLabel])
 
@@ -396,6 +402,9 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
     favorite: draft.favorite,
     totpSecret: isOtp ? totpField.input.value.trim().replace(/\s/g, '').toUpperCase() : draft.totpSecret,
     totpIssuer: isOtp ? issuerField.input.value : draft.totpIssuer,
+    totpDigits: draft.totpDigits,
+    totpPeriod: draft.totpPeriod,
+    totpAlgorithm: draft.totpAlgorithm,
     cardNumber: isCard ? cardNumberField.input.value.trim() : draft.cardNumber,
     cardExpiry: isCard ? cardExpiryField.input.value.trim() : draft.cardExpiry,
     cardCvv: isCard ? cardCvvField.input.value.trim() : draft.cardCvv,
@@ -415,7 +424,9 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
   const initialPayload = JSON.stringify(collectPayload())
   const isDirty = () => JSON.stringify(collectPayload()) !== initialPayload
 
+  let saving = false
   const save = async () => {
+    if (saving) return
     const payload = collectPayload()
     const values = [
       payload.title, payload.username, payload.password, payload.notes, payload.photo,
@@ -429,12 +440,17 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
       toast('Заполните хотя бы одно поле', 'error', 2000)
       return
     }
-    await onSave(payload)
+    saving = true
+    try {
+      await onSave(payload)
+    } finally {
+      saving = false
+    }
   }
 
   const header = el('div', { class: 'flex items-center gap-3' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Отмена',
       onclick: onCancel
     }, [icon(ICONS.close, 'w-5 h-5')]),
@@ -443,7 +459,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
       text: item ? 'Изменить запись' : 'Новая запись'
     }),
     el('button', {
-      class: 'rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-accent-400',
+      class: 'rounded-[6px] bg-accent-500 px-4 py-2 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-accent-400',
       text: 'Сохранить',
       onclick: save
     })
@@ -520,7 +536,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
       item && onDelete
         ? el('button', {
             class:
-              'mt-4 w-full rounded-xl bg-danger-500/15 py-3 text-sm font-semibold text-danger-400 transition active:scale-95 hover:bg-danger-500/25',
+              'mt-4 w-full rounded-[6px] bg-danger-500/15 py-3 text-sm font-semibold text-danger-400 transition active:scale-95 hover:bg-danger-500/25',
             text: 'Удалить запись',
             onclick: onDelete
           })
@@ -537,5 +553,5 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
     loyaltyBarcode: loyaltyBarcodeField
   }
 
-  return { element: root, focus: () => (focusTargets[preset.focus] ?? titleField).input.focus(), isDirty }
+  return { element: root, focus: () => (focusTargets[preset.focus] ?? titleField).input.focus(), isDirty, getPayload: collectPayload }
 }

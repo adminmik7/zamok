@@ -14,6 +14,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.security.MessageDigest;
 import java.util.List;
 
 /**
@@ -24,6 +26,27 @@ import java.util.List;
 public class UpdatePlugin extends Plugin {
 
     private static final String TAG = "ZamokUpdate";
+
+    private static boolean matchesSha256(File file, String expected) {
+        if (expected == null || !expected.matches("(?i)[a-f0-9]{64}")) return false;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (FileInputStream stream = new FileInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = stream.read(buffer)) != -1) digest.update(buffer, 0, read);
+            }
+            byte[] actual = digest.digest();
+            byte[] wanted = new byte[32];
+            for (int index = 0; index < 32; index += 1) {
+                wanted[index] = (byte) Integer.parseInt(expected.substring(index * 2, index * 2 + 2), 16);
+            }
+            return MessageDigest.isEqual(actual, wanted);
+        } catch (Exception error) {
+            Log.e(TAG, "SHA-256 verification failed", error);
+            return false;
+        }
+    }
 
     @PluginMethod
     public void setSecureScreen(PluginCall call) {
@@ -77,6 +100,11 @@ public class UpdatePlugin extends Plugin {
         File file = new File(path);
         if (!file.exists()) {
             call.reject("Файл обновления не найден: " + path);
+            return;
+        }
+
+        if (!matchesSha256(file, call.getString("sha256"))) {
+            call.reject("SHA-256 обновления не совпадает");
             return;
         }
 

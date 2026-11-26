@@ -38,6 +38,7 @@ tools/             Локальные JDK 21, Android SDK, скрипты сбо
 tests/             Модульные тесты
 ```
 
+
 ## Криптография
 
 | Что | Как |
@@ -93,11 +94,14 @@ powershell -ExecutionPolicy Bypass -File tools\build-apk.ps1
 как asset. Токен лежит в `github_token` и исключён из git (`.gitignore`).
 
 Скрипт `tools\publish-release.mjs` делает это за один запуск: создаёт/обновляет релиз,
-заливает asset и обновляет README в удалённом репозитории. На GitHub публикуется только
-APK и README — остальные файлы (исходники) в репозиторий на GitHub не пушатся.
+заливает asset и обновляет README в удалённом репозитории. Имя релиза всегда
+формируется из тега: `v1.19.0` → `Zamok 1.19.0`. Второй аргумент (раньше — имя
+релиза) оставлен для совместимости и игнорируется, на его месте можно поставить `-`.
+На GitHub публикуется только APK и README — остальные файлы (исходники) в репозиторий
+на GitHub не пушатся.
 
 ```
-node tools\publish-release.mjs v1.1 "Замок 1.1" tools\release-notes-1.1.md build\apk\zamok-debug.apk zamok-1.1.apk
+node tools\publish-release.mjs v1.19.0 - tools\release-notes-1.19.0.md build\apk\zamok-debug.apk zamok-1.19.0.apk
 ```
 
 Перед публикацией обязательно поднять версию в трёх местах: `package.json`

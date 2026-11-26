@@ -20,7 +20,7 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
           })
         ]),
         el('button', {
-          class: 'w-full rounded-2xl bg-danger-500/15 py-3 text-sm font-semibold text-danger-400 transition active:scale-[0.98] hover:bg-danger-500/25',
+          class: 'w-full rounded-[6px] bg-danger-500/15 py-3 text-sm font-semibold text-danger-400 transition active:scale-[0.98] hover:bg-danger-500/25',
           text: 'Начать заново',
           onclick: () => onReset?.()
         })
@@ -50,7 +50,7 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
   const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
   const submit = el('button', {
     class:
-      'flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400'
+      'flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-accent-500 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400'
   }, [
     icon(isCreate ? ICONS.shield : ICONS.lock, 'w-5 h-5'),
     el('span', { text: isCreate ? 'Создать хранилище' : 'Разблокировать' })
@@ -121,12 +121,13 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
     ]),
     biometricsReady
       ? el('button', {
+          'aria-label': 'Войти по биометрии',
           class:
-            'flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
+            'mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-500 text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
           onclick: async () => {
             await onBiometric()
           }
-        }, [icon(ICONS.fingerprint, 'w-5 h-5'), el('span', { text: 'Войти по биометрии' })])
+        }, [icon(ICONS.fingerprint, 'w-6 h-6')])
       : null
   ])
 

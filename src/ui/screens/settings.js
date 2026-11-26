@@ -1,7 +1,8 @@
 import { el, icon, ICONS } from '../dom.js'
 import { switchField, selectField } from '../components/form.js'
 import { openModal, confirmDialog, toast } from '../components/feedback.js'
-import { copyToClipboard, hapticLight } from '../../platform/native.js'
+import { hapticLight } from '../../platform/native.js'
+import { copySecret } from '../../platform/clipboard.js'
 
 export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onExport, onImport, onManageToken, serverProfile = '', onDeleteVault, onManageCategories, biometricsAvailable, appVersion = '', update = null, onCheckUpdate, onDownloadUpdate, onOpenRelease }) {
   const autoLockField = selectField({
@@ -79,13 +80,13 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
   const updateStatusText = el('p', { class: 'text-sm text-ink-400' })
   const updateCheckButton = el('button', {
     class:
-      'w-full rounded-xl bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-[0.98] hover:bg-ink-700',
+      'w-full rounded-[6px] bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-[0.98] hover:bg-ink-700',
     text: 'Проверить обновления',
     onclick: () => runUpdateCheck()
   })
   const updateDownloadButton = el('button', {
     class:
-      'hidden w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
+      'hidden w-full rounded-[6px] bg-accent-500 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
     text: 'Скачать обновление',
     onclick: () => runUpdateDownload()
   })
@@ -221,7 +222,7 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
         description: serverProfile || 'Определится при первой копии на сервер',
         onClick: async () => {
           if (!serverProfile) return
-          await copyToClipboard(serverProfile)
+          await copySecret(serverProfile)
           hapticLight()
           toast('Id профиля скопирован', 'info', 1800)
         }
@@ -235,28 +236,24 @@ export function settingsScreen({ settings, onBack, onChange, onChangeMaster, onE
     ]),
     section('Опасная зона', [
       el('button', {
-        class: 'w-full rounded-xl bg-danger-500/15 py-2.5 text-sm font-semibold text-danger-400 transition active:scale-[0.98] hover:bg-danger-500/25',
+        class: 'w-full rounded-[6px] bg-danger-500/15 py-2.5 text-sm font-semibold text-danger-400 transition active:scale-[0.98] hover:bg-danger-500/25',
         text: 'Сменить мастер-пароль',
         onclick: onChangeMaster
       }),
       el('button', {
-        class: 'w-full rounded-xl bg-danger-500/15 py-2.5 text-sm font-semibold text-danger-400 transition active:scale-[0.98] hover:bg-danger-500/25',
+        class: 'w-full rounded-[6px] bg-danger-500/15 py-2.5 text-sm font-semibold text-danger-400 transition active:scale-[0.98] hover:bg-danger-500/25',
         text: 'Удалить хранилище',
         onclick: onDeleteVault
       })
     ]),
     el('p', { class: 'px-2 text-center text-xs leading-relaxed text-ink-600' }, [
-      el('span', { class: 'block font-semibold text-ink-400', text: `Zamok ${version}` }),
-      el('span', {
-        class: 'block text-ink-600',
-        text: 'Данные шифруются AES-GCM 256, ключ выводится PBKDF2-SHA256'
-      })
+      el('span', { class: 'block font-semibold text-ink-400', text: `Zamok ${version}` })
     ])
   ])
 
   const header = el('div', { class: 'flex items-center gap-3' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),

@@ -1,6 +1,7 @@
 import { el, icon, ICONS } from '../dom.js'
 import { detectCardBrand } from '../../core/card-brand.js'
-import { copyToClipboard, clearClipboard, hapticLight } from '../../platform/native.js'
+import { hapticLight } from '../../platform/native.js'
+import { copySecret } from '../../platform/clipboard.js'
 import { toast, openModal, closeTopModal } from '../components/feedback.js'
 import { photoBlock } from '../components/photo.js'
 
@@ -72,7 +73,7 @@ export function openCardColorPicker({ current, onSelect }) {
   const body = el('div', { class: 'grid grid-cols-2 gap-3' },
     CARD_COLORS.map((color) =>
       el('button', {
-        class: 'flex h-20 flex-col justify-between rounded-2xl p-3 text-left text-sm font-semibold text-white shadow-soft transition active:scale-[0.98]',
+        class: 'flex h-20 flex-col justify-between rounded-[6px] p-3 text-left text-sm font-semibold text-white shadow-soft transition active:scale-[0.98]',
         style: { background: color.gradient },
         'aria-label': color.label,
         onclick: async () => {
@@ -99,29 +100,19 @@ export function formatExpiry(value) {
 const maskedSecret = (value) => (value ? '•'.repeat(Math.min(Math.max(String(value).length, 3), 8)) : '—')
 
 export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboardClearMs = 30000 }) {
-  let clearTimer = null
-
-  const scheduleClear = () => {
-    if (clearTimer) clearTimeout(clearTimer)
-    if (clipboardClearMs > 0) {
-      clearTimer = setTimeout(async () => {
-        await clearClipboard()
-        toast('Буфер обмена очищен', 'info', 1600)
-      }, clipboardClearMs)
-    }
-  }
-
   const copy = async (value, message) => {
     if (!String(value || '').trim()) return
-    await copyToClipboard(String(value))
+    await copySecret(value, {
+      clearMs: clipboardClearMs,
+      onClear: () => toast('Буфер обмена очищен', 'info', 1600)
+    })
     hapticLight()
     toast(message, 'success', 1400)
-    scheduleClear()
   }
 
   const revealButton = (onClick, { light = false } = {}) =>
     el('button', {
-      class: `shrink-0 rounded-lg p-1.5 transition active:scale-90 ${light ? 'text-white/80 hover:text-white' : 'text-ink-400 hover:bg-ink-800 hover:text-ink-100'}`,
+      class: `shrink-0 rounded-[6px] p-1.5 transition active:scale-90 ${light ? 'text-white/80 hover:text-white' : 'text-ink-400 hover:bg-ink-800 hover:text-ink-100'}`,
       'aria-label': 'Показать',
       onclick: onClick
     })
@@ -172,12 +163,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
   })
   numberNodes.push(cardNumberText)
 
-  const chip = el('div', {
-    class: 'relative mt-4 h-7 w-10 overflow-hidden rounded-md bg-gradient-to-br from-amber-200 via-amber-300 to-amber-500 ring-1 ring-amber-700/40'
-  }, [
-    el('div', { class: 'absolute inset-x-1.5 top-1/2 h-px bg-amber-800/40' }),
-    el('div', { class: 'absolute inset-y-1.5 left-1/2 w-px bg-amber-800/40' })
-  ])
+  const chip = el('img', { src: './chip-flaticon.png', alt: '', class: 'mt-4 h-8 w-11 object-contain' })
 
   const card = el('div', {
     class: 'cursor-pointer overflow-hidden rounded-[6px] p-5 shadow-lift',
@@ -193,7 +179,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
       el('span', { class: 'shrink-0' }, [brandLogo(item.cardNumber, item.title, item.cardBrand)])
     ]),
     chip,
-    el('div', { class: 'mt-6 flex min-w-0 items-center justify-between gap-3' }, [cardNumberText, numberEye({ light: true })]),
+    el('div', { class: 'mt-6 flex min-w-0 items-center gap-3' }, [cardNumberText]),
     el('div', { class: 'mt-5 flex items-end justify-between gap-3' }, [
       el('div', { class: 'min-w-0' }, [
         el('p', { class: 'text-[10px] font-semibold tracking-wide text-white/60 uppercase', text: 'Владелец' }),
@@ -222,7 +208,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
 
   const copyButton = (value, message) =>
     el('button', {
-      class: 'rounded-lg p-1.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
+      class: 'rounded-[6px] p-1.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
       'aria-label': `Скопировать: ${message}`,
       onclick: () => copy(value, message)
     }, [icon(ICONS.copy, 'w-5 h-5')])
@@ -259,7 +245,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
 
   const header = el('div', { class: 'flex items-center gap-3' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),
@@ -268,7 +254,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
       el('p', { class: 'truncate text-xs text-ink-500', text: cardBrand(item.cardNumber, item.title, item.cardBrand) })
     ]),
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Изменить',
       onclick: onEdit
     }, [icon(ICONS.edit, 'w-5 h-5')])
@@ -280,7 +266,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
       numberRow, expiryRow, holderRow, cvvRow, pinRow
     ]),
     item.notes
-      ? el('div', { class: 'rounded-2xl border border-ink-800 bg-ink-900/70 p-4' }, [
+      ? el('div', { class: 'rounded-[6px] border border-ink-800 bg-ink-900/70 p-4' }, [
           el('span', { class: 'text-xs font-medium tracking-wide text-ink-400 uppercase', text: 'Заметки' }),
           el('p', { class: 'mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink-200', text: item.notes })
         ])

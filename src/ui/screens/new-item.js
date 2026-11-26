@@ -45,7 +45,7 @@ export const NEW_ITEM_TYPES = [
 export function newItemScreen({ onBack, onPick }) {
   const header = el('div', { class: 'flex items-center gap-3' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),
@@ -55,7 +55,7 @@ export function newItemScreen({ onBack, onPick }) {
   const options = NEW_ITEM_TYPES.map((type) =>
     el('button', {
       class:
-        'flex w-full items-center justify-between gap-3 rounded-2xl border border-ink-800 bg-ink-900/70 p-4 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-900',
+        'flex w-full items-center justify-between gap-3 rounded-[6px] border border-ink-800 bg-ink-900/70 p-4 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-900',
       onclick: () => onPick(type)
     }, [
       el('span', { class: 'min-w-0' }, [

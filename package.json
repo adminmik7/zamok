@@ -1,6 +1,6 @@
 {
   "name": "zamok",
-  "version": "1.18.1",
+  "version": "1.19.1",
   "description": "Офлайн-менеджер паролей с шифрованием на устройстве",
   "scripts": {
     "test": "vitest run",

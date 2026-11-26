@@ -39,7 +39,7 @@ export function categoriesScreen({ categories, onBack, onAdd, onEdit, onDelete }
         nameField,
         el('div', { class: 'space-y-2' }, [
           el('span', { class: 'text-xs font-medium tracking-wide text-ink-400 uppercase', text: 'Цвет' }),
-          el('div', { class: 'flex flex-wrap gap-2' }, swatches)
+          el('div', { class: 'flex flex-wrap justify-center gap-2 px-1' }, swatches)
         ])
       ]),
       actions: [
@@ -68,12 +68,12 @@ export function categoriesScreen({ categories, onBack, onAdd, onEdit, onDelete }
       el('span', { class: 'h-8 w-8 shrink-0 rounded-full', style: { backgroundColor: category.color } }),
       el('span', { class: 'min-w-0 flex-1 truncate text-sm font-semibold text-ink-100', text: category.label }),
       el('button', {
-        class: 'rounded-xl p-2.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
+        class: 'rounded-[6px] p-2.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
         'aria-label': `Изменить ${category.label}`,
         onclick: () => openEditor(category)
       }, [icon(ICONS.edit, 'w-4.5 h-4.5')]),
       el('button', {
-        class: 'rounded-xl p-2.5 text-danger-400 transition active:scale-90 hover:bg-danger-500/15',
+        class: 'rounded-[6px] p-2.5 text-danger-400 transition active:scale-90 hover:bg-danger-500/15',
         'aria-label': `Удалить ${category.label}`,
         onclick: () => onDelete(category)
       }, [icon(ICONS.trash, 'w-4.5 h-4.5')])
@@ -82,13 +82,13 @@ export function categoriesScreen({ categories, onBack, onAdd, onEdit, onDelete }
 
   const addButton = el('button', {
     class:
-      'flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink-700 py-3 text-sm font-semibold text-ink-300 transition active:scale-[0.98] hover:border-ink-600 hover:bg-ink-900',
+      'flex w-full items-center justify-center gap-2 rounded-[6px] border border-dashed border-ink-700 py-3 text-sm font-semibold text-ink-300 transition active:scale-[0.98] hover:border-ink-600 hover:bg-ink-900',
     onclick: () => openEditor(null)
   }, [icon(ICONS.plus, 'w-4.5 h-4.5'), el('span', { text: 'Добавить категорию' })])
 
   const header = el('div', { class: 'flex items-center gap-3' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),

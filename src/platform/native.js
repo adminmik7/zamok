@@ -17,10 +17,13 @@ import { randomBytes } from '../core/crypto.js'
 const Update = registerPlugin('Update')
 const Screen = registerPlugin('Screen')
 
-export async function installApk(path) {
+export async function installApk(path, sha256) {
   if (!isNative()) return { ok: false, error: 'установка доступна только в приложении' }
+  if (!/^[a-f0-9]{64}$/i.test(String(sha256 ?? ''))) {
+    return { ok: false, error: 'Не удалось проверить SHA-256 обновления — установка отключена' }
+  }
   try {
-    await Update.install({ path })
+    await Update.install({ path, sha256: String(sha256).toLowerCase() })
     return { ok: true }
   } catch (error) {
     console.error('installApk failed:', error)
@@ -247,8 +250,11 @@ export async function biometricAuthenticate(reason = 'Разблокироват
 }
 
 const MASTER_CREDENTIAL_KEY = 'zamok_master_credential'
-const SERVER_TOKEN_KEY = 'zamok_github_token'
+const LEGACY_SERVER_TOKEN_KEY = 'zamok_github_token'
+const serverTokenKey = (profile) =>
+  profile ? `zamok_github_token_${String(profile).trim()}` : LEGACY_SERVER_TOKEN_KEY
 let serverTokenMemory = null
+let serverTokenMemoryKey = null
 
 const PROTECTED_WRITE_OPTIONS = {
   accessControl: AccessControl.BIOMETRY_ANY,
@@ -328,32 +334,41 @@ export async function getDeviceIdentifier() {
   }
 }
 
-export async function saveServerToken(token) {
+export async function saveServerToken(token, profile) {
+  const key = serverTokenKey(profile)
   serverTokenMemory = token || null
+  serverTokenMemoryKey = serverTokenMemory ? key : null
   if (!token) return false
   if (!isNative()) return false
   try {
     await withPrivacyBlur(() => NativeBiometric.setData({
       ...PROTECTED_WRITE_OPTIONS,
-      key: SERVER_TOKEN_KEY,
+      key,
       value: token
     }))
+    if (key !== LEGACY_SERVER_TOKEN_KEY) {
+      try {
+        await NativeBiometric.deleteData({ key: LEGACY_SERVER_TOKEN_KEY })
+      } catch {
+        void 0
+      }
+    }
     return true
   } catch {
     return false
   }
 }
 
-async function migrateLegacyServerToken() {
+async function migrateLegacyServerToken(key) {
   const confirmed = await biometricAuthenticate('Подтвердите биометрию для переноса токена')
   if (!confirmed) return null
   try {
-    const legacy = await NativeBiometric.getData({ key: SERVER_TOKEN_KEY })
+    const legacy = await NativeBiometric.getData({ key: LEGACY_SERVER_TOKEN_KEY })
     if (!legacy?.value) return null
-    await NativeBiometric.deleteData({ key: SERVER_TOKEN_KEY })
+    await NativeBiometric.deleteData({ key: LEGACY_SERVER_TOKEN_KEY })
     await NativeBiometric.setData({
       ...PROTECTED_WRITE_OPTIONS,
-      key: SERVER_TOKEN_KEY,
+      key,
       value: legacy.value
     })
     return legacy.value
@@ -362,36 +377,57 @@ async function migrateLegacyServerToken() {
   }
 }
 
-export async function getServerToken() {
-  if (serverTokenMemory) return serverTokenMemory
+export async function getServerToken(profile) {
+  const key = serverTokenKey(profile)
+  if (serverTokenMemory && serverTokenMemoryKey === key) return serverTokenMemory
   if (!isNative()) return null
   try {
     const result = await withPrivacyBlur(() => NativeBiometric.getSecureData({
       ...SECURE_READ_OPTIONS,
-      key: SERVER_TOKEN_KEY
+      key
     }))
     serverTokenMemory = result?.value || null
+    serverTokenMemoryKey = serverTokenMemory ? key : null
+    return serverTokenMemory
   } catch (error) {
-    if (classifyBiometricError(error) === 'legacy') {
-      serverTokenMemory = await migrateLegacyServerToken()
-    } else {
-      serverTokenMemory = null
+    if (key !== LEGACY_SERVER_TOKEN_KEY && classifyBiometricError(error) === 'legacy') {
+      try {
+        const legacy = await withPrivacyBlur(() => NativeBiometric.getSecureData({
+          ...SECURE_READ_OPTIONS,
+          key: LEGACY_SERVER_TOKEN_KEY
+        }))
+        if (legacy?.value) {
+          await NativeBiometric.setData({ ...PROTECTED_WRITE_OPTIONS, key, value: legacy.value })
+          await NativeBiometric.deleteData({ key: LEGACY_SERVER_TOKEN_KEY })
+          serverTokenMemory = legacy.value
+          serverTokenMemoryKey = key
+          return serverTokenMemory
+        }
+      } catch {
+        void 0
+      }
     }
+    serverTokenMemory = classifyBiometricError(error) === 'legacy' ? await migrateLegacyServerToken(key) : null
+    serverTokenMemoryKey = serverTokenMemory ? key : null
+    return serverTokenMemory
   }
-  return serverTokenMemory
 }
 
 export function clearSecretMemory() {
   serverTokenMemory = null
+  serverTokenMemoryKey = null
 }
 
-export async function deleteServerToken() {
-  serverTokenMemory = null
+export async function deleteServerToken(profile) {
+  const key = serverTokenKey(profile)
+  clearSecretMemory()
   if (!isNative()) return
-  try {
-    await NativeBiometric.deleteData({ key: SERVER_TOKEN_KEY })
-  } catch {
-    void 0
+  for (const item of new Set([key, LEGACY_SERVER_TOKEN_KEY])) {
+    try {
+      await NativeBiometric.deleteData({ key: item })
+    } catch {
+      void 0
+    }
   }
 }
 

@@ -22,7 +22,7 @@ export function transferScreen({ mode = 'export', onBack, onFile, onServer }) {
 
   const header = el('div', { class: 'flex items-center gap-3' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),

@@ -1,5 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { releaseNameForTag } from './release-name.js'
 
 const owner = 'adminmik7'
 const repo = 'zamok'
@@ -11,8 +13,12 @@ const headers = {
   'User-Agent': 'zamok-publisher'
 }
 
-const [tag, name, bodyFile, apkPath, assetName] = process.argv.slice(2)
+const [tag, , bodyFile, apkPath, assetName] = process.argv.slice(2)
+const releaseName = releaseNameForTag(tag)
 const body = bodyFile ? fs.readFileSync(bodyFile, 'utf8') : ''
+const apk = fs.readFileSync(apkPath)
+const digest = createHash('sha256').update(apk).digest('hex')
+const releaseBody = `${body.replace(/\n?\s*SHA-256:\s*[a-f0-9]{64}\s*/gi, '').trim()}\n\nSHA-256: ${digest}`
 
 async function api(url, options = {}) {
   const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } })
@@ -37,14 +43,14 @@ if (!release) {
   release = await api(`${base}/releases`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tag_name: tag, name, body, draft: false, prerelease: false })
+    body: JSON.stringify({ tag_name: tag, name: releaseName, body: releaseBody, draft: false, prerelease: false })
   })
   console.log('release created', release.id)
 } else {
   release = await api(`${base}/releases/${release.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, body })
+    body: JSON.stringify({ name: releaseName, body: releaseBody })
   })
   console.log('release updated', release.id)
 }
@@ -54,7 +60,6 @@ const existing = (release.assets || []).find((asset) => asset.name === assetName
 if (existing) {
   await api(`${base}/releases/assets/${existing.id}`, { method: 'DELETE' })
 }
-const apk = fs.readFileSync(apkPath)
 await api(`https://uploads.github.com/repos/${owner}/${repo}/releases/${release.id}/assets?name=${encodeURIComponent(assetName)}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/vnd.android.package-archive' },
@@ -82,6 +87,7 @@ const check = await api(`${base}/releases/tags/${tag}`)
 console.log(JSON.stringify({
   tag: check.tag_name,
   name: check.name,
+  sha256: digest,
   assets: check.assets.map((asset) => ({ name: asset.name, size: asset.size, state: asset.state })),
   body: check.body
 }, null, 2))

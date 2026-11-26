@@ -171,8 +171,14 @@ describe('barcodeFor', () => {  it('returns null for an empty value', () => {
   it('encodes an 8 digit code as EAN-8', () => {
     const barcode = barcodeFor('96385074')
     expect(barcode.type).toBe('ean8')
-    expect(barcode.modules).toHaveLength(66)
+    expect(barcode.modules).toHaveLength(67)
     expect(barcode.valid).toBe(true)
+  })
+
+  it('puts the five module middle guard into EAN-8', () => {
+    const barcode = barcodeFor('96385074')
+    const bits = barcode.modules.map((module) => (module ? '1' : '0')).join('')
+    expect(bits.slice(31, 36)).toBe('01010')
   })
 
   it('warns when the EAN check digit does not match but still draws the code', () => {

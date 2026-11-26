@@ -45,7 +45,6 @@ import { hideSplash, whenSplashHidden } from './ui/splash.js'
 import {
   biometricsAvailable,
   clearSecretMemory,
-  copyToClipboard,
   deleteMasterCredential,
   deleteServerToken,
   downloadApk,
@@ -70,6 +69,8 @@ import {
   shareFile,
   showUpdateNotification
 } from './platform/native.js'
+import { copySecret, flushClipboard } from './platform/clipboard.js'
+import { backgroundLockDelay } from './core/lock-policy.js'
 
 const THEME_CACHE_KEY = 'zamok:theme'
 
@@ -102,8 +103,8 @@ function scheduleLock() {
   if (autoLockSuspended) return
   const delay = state.settings.autoLockMs
   if (!delay || state.screen === 'unlock') return
-  lockTimer = setTimeout(() => {
-    lockVault()
+  lockTimer = setTimeout(async () => {
+    await lockVault()
     toast('Хранилище заблокировано', 'info', 1800)
   }, delay)
 }
@@ -122,14 +123,79 @@ function resumeAutoLock() {
   if (!autoLockSuspended) scheduleLock()
 }
 
+function cancelBackgroundLock() {
+  if (backgroundLockTimer) clearTimeout(backgroundLockTimer)
+  backgroundLockTimer = null
+}
+
+async function handleBackgroundState({ hidden = document.hidden, isActive = appIsActive } = {}) {
+  const delay = backgroundLockDelay({ hidden, isActive, suspended: autoLockSuspended })
+  if (delay === null) {
+    cancelBackgroundLock()
+    return
+  }
+  await persistEditorDraft()
+  if (delay === 0) {
+    cancelBackgroundLock()
+    await lockVault()
+    return
+  }
+  if (backgroundLockTimer) return
+  backgroundLockTimer = setTimeout(async () => {
+    backgroundLockTimer = null
+    autoLockSuspended = 0
+    await lockVault()
+  }, delay)
+}
+
 function resetLockTimer() {
   if (state.screen === 'unlock') return
   scheduleLock()
 }
 
-function lockVault() {
+async function persistEditorDraft() {
+  if (state.screen !== 'editor' || !editorView || !vault.unlocked) return
+  if (!editorView.isDirty()) return
+  try {
+    await vault.saveDraft(editorView.getPayload())
+  } catch (error) {
+    console.error('Draft save failed:', error)
+  }
+}
+
+async function clearEditorDraft() {
+  try {
+    await vault.clearDraft()
+  } catch (error) {
+    console.error('Draft clear failed:', error)
+  }
+}
+
+async function restoreEditorDraft() {
+  let draft
+  try {
+    draft = await vault.readDraft()
+  } catch (error) {
+    console.error('Draft read failed:', error)
+    return false
+  }
+  if (!draft || typeof draft !== 'object') return false
+  if (draft.id && !vault.get(draft.id)) {
+    await clearEditorDraft()
+    return false
+  }
+  openEditor(draft.id ?? null, {}, draft)
+  toast('Черновик восстановлен', 'info', 2200)
+  return true
+}
+
+async function lockVault() {
+  if (!vault.unlocked && state.screen === 'unlock') return
+  await persistEditorDraft()
   vault.lock()
   clearSecretMemory()
+  editorView = null
+  void flushClipboard()
   // Dialogs live in a body-level stack, not inside the screen, so without this
   // they stayed above the lock screen (photo viewer, card dialog, prompts) and
   // could still act on the already-locked vault.
@@ -210,7 +276,7 @@ function filteredItems() {
 function categoryChip(id, label, count, color) {
   const active = state.category === id
   return el('button', {
-    class: `flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${active
+    class: `flex shrink-0 items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${active
       ? 'border-accent-500 bg-accent-500/15 text-accent-400'
       : 'border-ink-800 bg-ink-900/60 text-ink-400 hover:border-ink-700 hover:text-ink-200'
     }`,
@@ -427,6 +493,7 @@ const state = {
 
 let root = null
 let lockTimer = null
+let backgroundLockTimer = null
 let autoLockSuspended = 0
 let autoBiometricPending = true
 let biometricRunner = null
@@ -509,8 +576,11 @@ async function renderUnlock() {
         resumeAutoLock()
         if (resaved) credentialStale = false
       }
-      state.screen = 'list'
-      render()
+      const restored = await restoreEditorDraft()
+      if (!restored) {
+        state.screen = 'list'
+        render()
+      }
       return true
     } catch (error) {
       console.error(mode === 'create' ? 'Vault create failed:' : 'Vault unlock failed:', error)
@@ -556,8 +626,11 @@ async function renderUnlock() {
         autoBiometricPending = false
         clearFailures('master')
         hapticMedium()
-        state.screen = 'list'
-        render()
+        const restored = await restoreEditorDraft()
+        if (!restored) {
+          state.screen = 'list'
+          render()
+        }
       } catch {
         await deleteMasterCredential()
         applySettings({ biometrics: false })
@@ -584,7 +657,7 @@ async function renderUnlock() {
       if (!yes) return
       await resetAll()
       await deleteMasterCredential()
-      await deleteServerToken()
+      await deleteServerToken(state.settings.serverProfile)
       vault.lock()
       clearSecretMemory()
       state.settings = { ...DEFAULT_SETTINGS }
@@ -599,13 +672,13 @@ async function renderUnlock() {
   if (biometricRunner) setTimeout(tryAutoBiometric, 350)
 }
 
-let editorUnsaved = null
+let editorView = null
 
 function backToList() {
   state.screen = 'list'
   state.activeItemId = null
   state.editorItemId = null
-  editorUnsaved = null
+  editorView = null
   render()
 }
 
@@ -631,7 +704,7 @@ function navigateBack() {
 }
 
 async function requestLeaveEditor() {
-  if (editorUnsaved?.()) {
+  if (editorView?.isDirty()) {
     const yes = await confirmDialog({
       title: 'Отменить изменения?',
       message: 'Запись не сохранена — введённые данные будут потеряны.',
@@ -640,12 +713,13 @@ async function requestLeaveEditor() {
     })
     if (!yes) return
   }
+  await clearEditorDraft()
   if (state.editorItemId) openDetail(state.editorItemId)
   else backToList()
 }
 
 function openDetail(id) {
-  editorUnsaved = null
+  editorView = null
   const item = vault.get(id)
   if (!item) {
     backToList()
@@ -696,10 +770,11 @@ function openNewItem() {
   mount(root, view.element)
 }
 
-function openEditor(id, preset = {}) {
-  const item = id ? vault.get(id) : null
+function openEditor(id, preset = {}, restored = null) {
+  const stored = id ? vault.get(id) : null
+  const item = restored ? { ...stored, ...restored } : stored
   state.screen = 'editor'
-  state.editorItemId = item?.id ?? null
+  state.editorItemId = stored?.id ?? null
   const view = editorScreen({
     item,
     preset,
@@ -709,7 +784,7 @@ function openEditor(id, preset = {}) {
     // points the phone at a barcode.
     onScannerOpen: suspendAutoLock,
     onScannerClose: resumeAutoLock,
-    onDelete: item
+    onDelete: stored
       ? async () => {
           const yes = await confirmDialog({
             title: 'Удалить запись?',
@@ -718,7 +793,8 @@ function openEditor(id, preset = {}) {
             danger: true
           })
           if (!yes) return
-          await vault.remove(item.id)
+          await vault.remove(stored.id)
+          await clearEditorDraft()
           hapticMedium()
           toast('Запись удалена', 'success', 1500)
           backToList()
@@ -727,6 +803,7 @@ function openEditor(id, preset = {}) {
     onSave: async (payload) => {
       try {
         const saved = await vault.upsert(payload)
+        await clearEditorDraft()
         hapticMedium()
         toast('Запись сохранена', 'success', 1500)
         openDetail(saved.id)
@@ -736,9 +813,9 @@ function openEditor(id, preset = {}) {
       }
     }
   })
-  editorUnsaved = view.isDirty
+  editorView = view
   mount(root, view.element)
-  if (!item) view.focus()
+  if (!stored) view.focus()
 }
 
 function openCategories() {
@@ -816,6 +893,10 @@ async function runUpdateCheck() {
 }
 
 async function downloadUpdate(release) {
+  if (!/^[a-f0-9]{64}$/i.test(String(release?.sha256 ?? ''))) {
+    toast('Не удалось проверить SHA-256 обновления — установка отключена', 'error', 4000)
+    return { ok: false }
+  }
   const asset = release?.asset
   if (!asset?.url) {
     toast('В релизе нет APK-файла', 'error')
@@ -831,7 +912,7 @@ async function downloadUpdate(release) {
       'hidden w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
     text: 'Установить обновление',
     onclick: async () => {
-      const result = await installApk(downloadedPath)
+      const result = await installApk(downloadedPath, release.sha256)
       if (result.ok) {
         modal.close()
         return
@@ -1167,11 +1248,12 @@ function serverTokenDialog({ hasToken }) {
 }
 
 async function ensureServerToken() {
-  const saved = await getServerToken()
+  const profile = await ensureServerProfile()
+  const saved = await getServerToken(profile)
   if (saved) return saved
   const result = await serverTokenDialog({ hasToken: false })
   if (!result || result.action !== 'save') return null
-  await saveServerToken(result.token)
+  await saveServerToken(result.token, profile)
   return result.token
 }
 
@@ -1186,15 +1268,16 @@ async function ensureServerProfile() {
 async function manageServerToken() {
   suspendAutoLock()
   try {
-    const existing = await getServerToken()
+    const profile = await ensureServerProfile()
+    const existing = await getServerToken(profile)
     const result = await serverTokenDialog({ hasToken: Boolean(existing) })
     if (!result) return
     if (result.action === 'delete') {
-      await deleteServerToken()
+      await deleteServerToken(profile)
       toast('Токен удалён', 'info', 1800)
       return
     }
-    await saveServerToken(result.token)
+    await saveServerToken(result.token, profile)
     toast('Токен сохранён', 'success', 1800)
   } finally {
     resumeAutoLock()
@@ -1412,7 +1495,7 @@ async function deleteVaultFlow() {
   }
   await resetAll()
   await deleteMasterCredential()
-  await deleteServerToken()
+  await deleteServerToken(state.settings.serverProfile)
   vault.lock()
   state.settings = { ...DEFAULT_SETTINGS }
   applyTheme()
@@ -1521,7 +1604,7 @@ async function bootstrap() {
 
   onAppStateChange((isActive) => {
     appIsActive = isActive
-    if (!isActive && !autoLockSuspended) lockVault()
+    handleBackgroundState({ isActive })
     if (isActive) {
       scheduleUpdateCheck()
       tryAutoBiometric()
@@ -1533,9 +1616,8 @@ async function bootstrap() {
   onBackButton(navigateBack)
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !autoLockSuspended) {
-      lockVault()
-    } else if (!document.hidden) {
+    handleBackgroundState({ hidden: document.hidden })
+    if (!document.hidden) {
       resetLockTimer()
       tryAutoBiometric()
     }

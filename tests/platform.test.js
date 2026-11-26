@@ -5,6 +5,7 @@ const { state } = vi.hoisted(() => ({
     verifyIdentity: () => Promise.resolve(),
     calls: [],
     secureValue: null,
+    secureValues: {},
     secureError: null,
     plainValue: null,
     saveError: null
@@ -24,6 +25,7 @@ vi.mock('@capgo/capacitor-native-biometric', () => ({
     },
     setData: (options) => {
       state.calls.push({ method: 'setData', ...options })
+      state.secureValues[options.key] = options.value
       return state.saveError ? Promise.reject(state.saveError) : Promise.resolve()
     },
     getData: (options) => {
@@ -35,8 +37,9 @@ vi.mock('@capgo/capacitor-native-biometric', () => ({
     getSecureData: (options) => {
       state.calls.push({ method: 'getSecureData', ...options })
       if (state.secureError) return Promise.reject(state.secureError)
-      return state.secureValue
-        ? Promise.resolve({ value: state.secureValue })
+      const value = state.secureValues[options.key] ?? state.secureValue
+      return value
+        ? Promise.resolve({ value })
         : Promise.reject(pluginError('No protected data found', 21))
     },
     deleteData: (options) => {
@@ -49,7 +52,9 @@ vi.mock('@capgo/capacitor-native-biometric', () => ({
 const {
   biometricAuthenticate,
   clearSecretMemory,
+  deleteServerToken,
   getMasterCredential,
+  installApk,
   getServerToken,
   saveMasterCredential,
   saveServerToken,
@@ -127,6 +132,7 @@ describe('protected master credential', () => {
   beforeEach(() => {
     state.calls = []
     state.secureValue = null
+    state.secureValues = {}
     state.secureError = null
     state.plainValue = null
     state.saveError = null
@@ -167,6 +173,7 @@ describe('server token storage', () => {
   beforeEach(() => {
     state.calls = []
     state.secureValue = null
+    state.secureValues = {}
     state.secureError = null
     state.plainValue = null
     state.saveError = null
@@ -213,6 +220,44 @@ describe('server token storage', () => {
     state.verifyIdentity = () => Promise.reject(pluginError('USER_CANCEL', 16))
     await expect(getServerToken()).resolves.toBe(null)
     expect(state.calls.some((c) => c.method === 'setData' && c.value === 'legacy_tok')).toBe(false)
+  })
+
+  it('stores the token under a profile specific key', async () => {
+    await expect(saveServerToken('tok-a', 'zamok-a')).resolves.toBe(true)
+    expect(state.calls.some((c) => c.method === 'setData' && c.key === 'zamok_github_token_zamok-a')).toBe(true)
+  })
+
+  it('does not reuse a token cached for another profile', async () => {
+    await saveServerToken('tok-a', 'zamok-a')
+    clearSecretMemory()
+
+    await expect(getServerToken('zamok-a')).resolves.toBe('tok-a')
+    clearSecretMemory()
+    await expect(getServerToken('zamok-b')).resolves.toBeNull()
+  })
+
+  it('moves a legacy token into the profile key', async () => {
+    state.plainValue = 'legacy_tok'
+    await expect(getServerToken('zamok-a')).resolves.toBe('legacy_tok')
+    expect(state.calls.some((c) => c.method === 'setData' && c.key === 'zamok_github_token_zamok-a')).toBe(true)
+    expect(state.calls.some((c) => c.method === 'deleteData' && c.key === 'zamok_github_token')).toBe(true)
+  })
+
+  it('deletes the profile key and the legacy key', async () => {
+    await deleteServerToken('zamok-a')
+    const deleted = state.calls.filter((c) => c.method === 'deleteData').map((c) => c.key)
+    expect(deleted).toContain('zamok_github_token_zamok-a')
+    expect(deleted).toContain('zamok_github_token')
+  })
+})
+
+describe('installApk', () => {
+  it('refuses to install without a verified sha256', async () => {
+    globalThis.Capacitor = { isNativePlatform: () => true }
+    const result = await installApk('/cache/update.apk', '')
+    expect(result.ok).toBe(false)
+    expect(result.error).toContain('SHA-256')
+    delete globalThis.Capacitor
   })
 })
 

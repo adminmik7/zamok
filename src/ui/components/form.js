@@ -30,7 +30,7 @@ export function field({ label, value = '', type = 'text', placeholder = '', hint
     const button = el('button', {
       type: 'button',
       class:
-        'absolute right-2 top-1/2 -translate-y-1/2 rounded-xl p-2.5 text-ink-400 transition active:scale-95 hover:bg-ink-800 hover:text-ink-100',
+        'absolute right-2 top-1/2 -translate-y-1/2 rounded-[6px] p-2.5 text-ink-400 transition active:scale-95 hover:bg-ink-800 hover:text-ink-100',
       'aria-label': action.label,
       onclick: (event) => {
         // The field is wrapped in a label: without this the click would also
@@ -65,7 +65,7 @@ export function dateField({ label, value = '' }) {
   const trigger = el('button', {
     type: 'button',
     class:
-      'flex w-full items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-900 px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-800',
+      'flex w-full items-center justify-between gap-3 rounded-[6px] border border-ink-800 bg-ink-900 px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-800',
     onclick: () => openDatePicker({ title: label, value: hidden.value, onPick: (iso) => { hidden.value = iso; sync() } })
   }, [current, el('span', { class: 'text-ink-500' }, [icon(ICONS.calendar, 'w-4.5 h-4.5')])])
   sync()
@@ -88,16 +88,69 @@ function openDatePicker({ title, value, onPick }) {
   let selected = parsed ? value : ''
   const today = toIso(new Date())
 
-  const titleNode = el('div', { class: 'text-center text-sm font-semibold text-ink-100' })
+  let view = 'days'
+  const titleNode = el('button', {
+    type: 'button',
+    class: 'flex items-center justify-center gap-1 rounded-[6px] px-2 py-1 text-sm font-semibold text-ink-100 transition hover:bg-ink-800',
+    onclick: () => {
+      view = view === 'days' ? 'years' : 'days'
+      render()
+    }
+  })
   const grid = el('div', { class: 'mt-2 grid grid-cols-7 gap-1' })
+  const weekdays = el('div', { class: 'mt-2 grid grid-cols-7 gap-1 text-center text-[11px] uppercase tracking-wide text-ink-500' },
+    WEEKDAYS.map((weekday) => el('span', { text: weekday })))
   const step = (delta) => {
-    const next = new Date(cursor.year, cursor.month + delta, 1)
-    cursor = { year: next.getFullYear(), month: next.getMonth() }
+    const nextDate = new Date(cursor.year, cursor.month + delta, 1)
+    cursor = { year: nextDate.getFullYear(), month: nextDate.getMonth() }
     render()
   }
+  const prev = el('button', {
+    type: 'button',
+    class: 'rounded-[6px] p-2 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+    'aria-label': 'Предыдущий месяц',
+    onclick: () => step(-1)
+  }, [icon(ICONS.back, 'w-4 h-4')])
+  const next = el('button', {
+    type: 'button',
+    class: 'rounded-[6px] p-2 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+    'aria-label': 'Следующий месяц',
+    onclick: () => step(1)
+  }, [icon(ICONS.back, 'w-4 h-4 rotate-180')])
   const render = () => {
+    const showYears = view === 'years'
     titleNode.textContent = `${MONTHS[cursor.month]} ${cursor.year}`
+    titleNode.append(icon(ICONS.chevronDown, `w-4 h-4 text-ink-400 transition-transform ${showYears ? 'rotate-180' : ''}`))
+    titleNode.setAttribute('aria-label', showYears ? 'Выбрать месяц' : 'Выбрать год')
+    titleNode.setAttribute('aria-expanded', String(showYears))
+    prev.style.display = showYears ? 'none' : ''
+    next.style.display = showYears ? 'none' : ''
+    weekdays.style.display = showYears ? 'none' : ''
+    grid.className = showYears
+      ? 'mt-2 grid max-h-72 grid-cols-4 gap-1 overflow-y-auto no-scrollbar'
+      : 'mt-2 grid grid-cols-7 gap-1'
     grid.replaceChildren()
+    if (showYears) {
+      for (let year = new Date().getFullYear() + 30; year >= 1950; year -= 1) {
+        const current = year === cursor.year
+        grid.append(el('button', {
+          type: 'button',
+          class: `flex h-9 items-center justify-center rounded-[6px] text-sm transition active:scale-90 ${
+            current ? 'bg-accent-500 font-semibold text-white' : 'text-ink-200 hover:bg-ink-800'
+          }`,
+          'aria-current': current ? 'true' : null,
+          text: String(year),
+          onclick: () => {
+            cursor.year = year
+            view = 'days'
+            render()
+          }
+        }))
+      }
+      const active = grid.querySelector('[aria-current="true"]')
+      if (active) grid.scrollTop = active.offsetTop - grid.clientHeight / 2 + active.clientHeight / 2
+      return
+    }
     const offset = (new Date(cursor.year, cursor.month, 1).getDay() + 6) % 7
     const days = new Date(cursor.year, cursor.month + 1, 0).getDate()
     for (let i = 0; i < offset; i += 1) grid.append(el('span'))
@@ -107,7 +160,7 @@ function openDatePicker({ title, value, onPick }) {
       const isToday = iso === today
       grid.append(el('button', {
         type: 'button',
-        class: `flex h-9 items-center justify-center rounded-lg text-sm transition active:scale-90 ${
+        class: `flex h-9 items-center justify-center rounded-[6px] text-sm transition active:scale-90 ${
           isSelected
             ? 'bg-accent-500 font-semibold text-white'
             : isToday
@@ -125,23 +178,8 @@ function openDatePicker({ title, value, onPick }) {
   }
 
   const body = el('div', {}, [
-    el('div', { class: 'flex items-center justify-between' }, [
-      el('button', {
-        type: 'button',
-        class: 'rounded-lg p-2 text-ink-300 transition active:scale-90 hover:bg-ink-800',
-        'aria-label': 'Предыдущий месяц',
-        onclick: () => step(-1)
-      }, [icon(ICONS.back, 'w-4 h-4')]),
-      titleNode,
-      el('button', {
-        type: 'button',
-        class: 'rounded-lg p-2 text-ink-300 transition active:scale-90 hover:bg-ink-800',
-        'aria-label': 'Следующий месяц',
-        onclick: () => step(1)
-      }, [icon(ICONS.back, 'w-4 h-4 rotate-180')])
-    ]),
-    el('div', { class: 'mt-2 grid grid-cols-7 gap-1 text-center text-[11px] uppercase tracking-wide text-ink-500' },
-      WEEKDAYS.map((weekday) => el('span', { text: weekday }))),
+    el('div', { class: 'flex items-center justify-between' }, [prev, titleNode, next]),
+    weekdays,
     grid
   ])
 
@@ -169,14 +207,31 @@ export function textareaField({ label, value = '', placeholder = '', rows = 4 })
 }
 
 export function selectField({ label, value = '', options = [], onChange }) {
-  const wrap = el('div', { class: 'block space-y-1.5' })
+  const wrap = el('div', { class: 'relative block' })
   if (label) {
-    wrap.append(el('span', { class: 'text-xs font-medium uppercase tracking-wide text-ink-400', text: label }))
+    wrap.append(el('span', { class: 'mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-400', text: label }))
   }
 
   const hidden = el('input', { type: 'hidden', value })
   const current = el('span', { class: 'truncate text-[15px] font-medium text-ink-50' })
   const state = { value: value || options[0]?.value || '' }
+  let dropdown = null
+
+  const close = () => {
+    if (dropdown) dropdown.remove()
+    dropdown = null
+    trigger.setAttribute('aria-expanded', 'false')
+    document.removeEventListener('pointerdown', onOutside, true)
+    document.removeEventListener('keydown', onKey)
+  }
+
+  const onOutside = (event) => {
+    if (!wrap.contains(event.target)) close()
+  }
+
+  const onKey = (event) => {
+    if (event.key === 'Escape') close()
+  }
 
   const sync = () => {
     const found = options.find((option) => option.value === state.value) ?? options[0]
@@ -186,36 +241,45 @@ export function selectField({ label, value = '', options = [], onChange }) {
 
   const trigger = el('button', {
     type: 'button',
+    'aria-haspopup': 'listbox',
+    'aria-expanded': 'false',
     class:
-      'flex w-full items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-900 px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-800'
+      'flex w-full items-center justify-between gap-3 rounded-[6px] border border-ink-800 bg-ink-900 px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-800'
   }, [current, el('span', { class: 'text-ink-500' }, [icon(ICONS.chevronDown, 'w-4 h-4')])])
 
   trigger.addEventListener('click', () => {
-    const body = el('div', { class: 'overflow-hidden rounded-2xl border border-ink-800' },
-      options.map((option, index) => {
-        const selected = option.value === state.value
-        return el('button', {
-          type: 'button',
-          class: `flex w-full items-center justify-between gap-3 bg-ink-900/70 px-4 py-3.5 text-left text-[15px] transition active:bg-ink-800 hover:bg-ink-800 ${
-            index ? 'border-t border-ink-800' : ''
-          }`,
-          onclick: () => {
-            state.value = option.value
-            sync()
-            onChange?.(option.value)
-            closeTopModal()
-          }
-        }, [
-          el('span', { class: selected ? 'font-semibold text-ink-50' : 'text-ink-200', text: option.label }),
-          el('span', {
-            class: `flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-              selected ? 'border-accent-400' : 'border-ink-600'
-            }`
-          }, [selected ? el('span', { class: 'h-2.5 w-2.5 rounded-full bg-accent-400' }) : null])
-        ])
-      })
-    )
-    openModal({ title: label || 'Выберите значение', body, centered: true })
+    if (dropdown) {
+      close()
+      return
+    }
+    dropdown = el('div', {
+      'data-select-dropdown': '',
+      role: 'listbox',
+      class: 'absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-[6px] border border-ink-700 bg-ink-900 p-1 shadow-lift'
+    }, options.map((option) => {
+      const selected = option.value === state.value
+      return el('button', {
+        type: 'button',
+        role: 'option',
+        'aria-selected': String(selected),
+        class: `flex w-full items-center justify-between gap-3 rounded-[6px] px-3 py-2.5 text-left text-[15px] transition hover:bg-ink-800 ${
+          selected ? 'font-semibold text-ink-50' : 'text-ink-200'
+        }`,
+        onclick: () => {
+          state.value = option.value
+          sync()
+          onChange?.(option.value)
+          close()
+        }
+      }, [
+        el('span', { text: option.label }),
+        selected ? el('span', { class: 'text-accent-400' }, [icon(ICONS.check, 'w-4 h-4')]) : null
+      ])
+    }))
+    wrap.append(dropdown)
+    trigger.setAttribute('aria-expanded', 'true')
+    document.addEventListener('pointerdown', onOutside, true)
+    document.addEventListener('keydown', onKey)
   })
 
   sync()
@@ -281,7 +345,7 @@ export function revealToggle(getValue) {
   let revealed = false
   const button = el('button', {
     type: 'button',
-    class: 'rounded-xl p-2.5 text-ink-400 transition active:scale-95 hover:bg-ink-800 hover:text-ink-100',
+    class: 'rounded-[6px] p-2.5 text-ink-400 transition active:scale-95 hover:bg-ink-800 hover:text-ink-100',
     'aria-label': 'Показать пароль'
   })
   const sync = () => {

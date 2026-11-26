@@ -53,6 +53,23 @@ describe('release parsing', () => {
     expect(parseRelease(null)).toBeNull()
   })
 
+  it('reads the apk sha256 from the release notes', () => {
+    const digest = 'a'.repeat(64)
+    const release = parseRelease({ ...releasePayload, body: `Что-то новенькое\n\nSHA-256: ${digest}\n` })
+    expect(release.sha256).toBe(digest)
+  })
+
+  it('rejects a malformed apk sha256', () => {
+    const release = parseRelease({ ...releasePayload, body: 'SHA-256: not-a-hash' })
+    expect(release.sha256).toBe('')
+  })
+
+  it('keeps the sha256 when reading a cached release', () => {
+    const digest = 'b'.repeat(64)
+    const cached = parseRelease({ ...releasePayload, body: `SHA-256: ${digest}` })
+    expect(parseRelease(cached).sha256).toBe(digest)
+  })
+
   it('reads back its own output so the cached release is usable', () => {
     const cached = parseRelease(releasePayload)
     const restored = parseRelease(cached)

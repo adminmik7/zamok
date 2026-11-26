@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { Vault, DEFAULT_SETTINGS, readSettings, writeSettings, resetAll, readCategories, writeCategories, DEFAULT_CATEGORIES, CATEGORIES, vaultMetaStatus } from '../src/core/store.js'
+import { Vault, DEFAULT_SETTINGS, readSettings, writeSettings, resetAll, readCategories, writeCategories, DEFAULT_CATEGORIES, CATEGORIES, vaultMetaStatus, writeNative } from '../src/core/store.js'
 
 describe('store', () => {
   beforeEach(async () => {
@@ -47,6 +47,39 @@ describe('store', () => {
 
     await vault.remove(created.id)
     expect(vault.list()).toHaveLength(0)
+  })
+
+  it('keeps otpauth parameters on the record', async () => {
+    const vault = new Vault()
+    await vault.create('master-password')
+    await vault.upsert({
+      title: 'Почта',
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+      totpDigits: 8,
+      totpPeriod: 60,
+      totpAlgorithm: 'SHA256'
+    })
+
+    const fresh = new Vault()
+    await fresh.unlock('master-password')
+    expect(fresh.list()[0]).toMatchObject({
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+      totpDigits: 8,
+      totpPeriod: 60,
+      totpAlgorithm: 'SHA256'
+    })
+  })
+
+  it('keeps otpauth parameters when importing a backup', async () => {
+    const vault = new Vault()
+    await vault.create('master-password')
+    await vault.importPlain({
+      items: [{ title: 'Почта', totpSecret: 'JBSWY3DPEHPK3PXP', totpDigits: 8, totpPeriod: 30, totpAlgorithm: 'SHA512' }]
+    })
+
+    const fresh = new Vault()
+    await fresh.unlock('master-password')
+    expect(fresh.list()[0]).toMatchObject({ totpDigits: 8, totpPeriod: 30, totpAlgorithm: 'SHA512' })
   })
 
   it('saves the vault once per batch of mutations', async () => {
@@ -362,5 +395,46 @@ describe('store', () => {
     const updated = await readSettings()
     expect(updated.autoLockMs).toBe(5000)
     expect(updated.secureScreen).toBe(false)
+  })
+
+  it('saves and reads an encrypted editor draft', async () => {
+    const vault = new Vault()
+    await vault.create('master-password')
+    await vault.saveDraft({ id: null, title: 'Черновик', password: 'super-secret' })
+
+    const raw =
+      localStorage.getItem('zamok_draft_v1') ??
+      localStorage.getItem('CapacitorStorage.zamok_draft_v1')
+    expect(raw).toBeTruthy()
+    expect(raw).not.toContain('super-secret')
+    expect(raw).not.toContain('Черновик')
+
+    const locked = new Vault()
+    expect(await locked.readDraft()).toBeNull()
+
+    const unlocked = new Vault()
+    await unlocked.unlock('master-password')
+    expect(await unlocked.readDraft()).toMatchObject({ title: 'Черновик', password: 'super-secret' })
+  })
+
+  it('clears the draft on demand and on reset', async () => {
+    const vault = new Vault()
+    await vault.create('master-password')
+    await vault.saveDraft({ title: 'Черновик' })
+    expect(await vault.readDraft()).toBeTruthy()
+
+    await vault.clearDraft()
+    expect(await vault.readDraft()).toBeNull()
+
+    await vault.saveDraft({ title: 'Черновик' })
+    await resetAll()
+    expect(await vault.readDraft()).toBeNull()
+  })
+
+  it('ignores a corrupt draft', async () => {
+    const vault = new Vault()
+    await vault.create('master-password')
+    await writeNative('zamok_draft_v1', 'not-a-draft')
+    expect(await vault.readDraft()).toBeNull()
   })
 })

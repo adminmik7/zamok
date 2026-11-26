@@ -50,6 +50,36 @@ describe('toast', () => {
   })
 })
 
+describe('modal actions', () => {
+  it('runs an async action once when the button is tapped twice', async () => {
+    let finish = null
+    const onClick = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+    const modal = openModal({ title: 'Проверка', actions: [{ label: 'Сохранить', primary: true, onClick }] })
+    const button = [...modal.panel.querySelectorAll('button')].find((node) => node.textContent === 'Сохранить')
+
+    button.click()
+    button.click()
+    expect(onClick).toHaveBeenCalledTimes(1)
+
+    finish(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(document.body.contains(modal.overlay)).toBe(false)
+  })
+
+  it('keeps the modal open when the action returns false', async () => {
+    const onClick = vi.fn(async () => false)
+    const modal = openModal({ title: 'Проверка', actions: [{ label: 'Проверить', primary: true, onClick }] })
+    const button = [...modal.panel.querySelectorAll('button')].find((node) => node.textContent === 'Проверить')
+
+    button.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(document.body.contains(modal.overlay)).toBe(true)
+    modal.close()
+  })
+})
+
 describe('switchField', () => {
   it('toggles when the row is tapped', () => {
     const onChange = vi.fn()
@@ -109,6 +139,28 @@ describe('selectField', () => {
     expect(onChange).toHaveBeenCalledWith('b')
     expect(field.input.value).toBe('b')
     expect(document.body.textContent).not.toContain('Выберите значение')
+    field.remove()
+  })
+
+  it('opens an inline dropdown and closes it on an outside tap', () => {
+    const field = selectField({
+      value: 'a',
+      options: [
+        { value: 'a', label: 'Работа' },
+        { value: 'b', label: 'Финансы' }
+      ]
+    })
+    document.body.append(field)
+
+    field.querySelector('button').click()
+
+    const dropdown = field.querySelector('[data-select-dropdown]')
+    expect(dropdown).toBeTruthy()
+    expect(dropdown.querySelectorAll('button')).toHaveLength(2)
+    expect(document.querySelector('.fixed.inset-0')).toBeNull()
+
+    document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    expect(field.querySelector('[data-select-dropdown]')).toBeNull()
     field.remove()
   })
 })
@@ -444,11 +496,31 @@ describe('new item flow', () => {
     expect(view.isDirty()).toBe(false)
   })
 
+  it('uses 6px corners for every block in the editor', () => {
+    const view = editorScreen({
+      item: { id: 'e1', type: 'passport', title: 'Паспорт', category: 'personal' },
+      onCancel: vi.fn(),
+      onSave: vi.fn()
+    })
+    const oldCorners = [...view.element.querySelectorAll('*')].filter((node) =>
+      typeof node.className === 'string' && node.className.includes('rounded-xl')
+    )
+
+    expect(oldCorners).toHaveLength(0)
+  })
+
   it('typing in the editor marks it as having unsaved changes', () => {
     const view = editorScreen({ preset: { type: 'login' }, onCancel: vi.fn(), onSave: vi.fn() })
     const title = [...view.element.querySelectorAll('input')].find((node) => node.placeholder === 'Например, Яндекс Почта')
     title.value = 'Черновик'
     expect(view.isDirty()).toBe(true)
+  })
+
+  it('exposes the current editor fields for draft saving', () => {
+    const view = editorScreen({ preset: { type: 'login' }, onCancel: vi.fn(), onSave: vi.fn() })
+    const title = [...view.element.querySelectorAll('input')].find((node) => node.placeholder === 'Например, Яндекс Почта')
+    title.value = 'Черновик'
+    expect(view.getPayload()).toMatchObject({ title: 'Черновик', type: 'login' })
   })
 
   it('favorite toggle marks a saved record as having unsaved changes', () => {
@@ -499,6 +571,72 @@ describe('new item flow', () => {
     const payload = onSave.mock.calls[0][0]
     expect(payload.url).toBe('example.com')
     expect(payload.totpSecret).toBe('ABC')
+    view.element.remove()
+  })
+
+  it('reads otpauth parameters from a pasted link', async () => {
+    const onSave = vi.fn()
+    const view = editorScreen({ preset: { type: 'otp' }, onCancel: vi.fn(), onSave })
+    document.body.append(view.element)
+
+    const secret = [...view.element.querySelectorAll('label')]
+      .find((node) => node.textContent.startsWith('TOTP-секрет'))
+      .querySelector('input')
+    secret.value = 'otpauth://totp/Example:user?secret=JBSWY3DPEHPK3PXP&digits=8&period=60&algorithm=SHA256'
+    secret.dispatchEvent(new Event('input'))
+
+    const saveButton = [...view.element.querySelectorAll('button')].find((node) => node.textContent === 'Сохранить')
+    saveButton.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+      totpDigits: 8,
+      totpPeriod: 60,
+      totpAlgorithm: 'SHA256'
+    })
+    view.element.remove()
+  })
+
+  it('keeps otpauth parameters of an existing record', async () => {
+    const onSave = vi.fn()
+    const view = editorScreen({
+      item: {
+        id: '1', type: 'otp', title: 'Код', totpSecret: 'ABC',
+        totpDigits: 8, totpPeriod: 60, totpAlgorithm: 'SHA512', category: 'other', favorite: false
+      },
+      onCancel: vi.fn(),
+      onSave
+    })
+    document.body.append(view.element)
+
+    const saveButton = [...view.element.querySelectorAll('button')].find((node) => node.textContent === 'Сохранить')
+    saveButton.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onSave.mock.calls[0][0]).toMatchObject({ totpDigits: 8, totpPeriod: 60, totpAlgorithm: 'SHA512' })
+    view.element.remove()
+  })
+
+  it('saves once when the save button is tapped twice', async () => {
+    let finish = null
+    const onSave = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+    const view = editorScreen({ preset: { type: 'login' }, onCancel: vi.fn(), onSave })
+    document.body.append(view.element)
+
+    const title = [...view.element.querySelectorAll('label')]
+      .find((node) => node.textContent.startsWith('Название'))
+      .querySelector('input')
+    title.value = 'Почта'
+    const saveButton = [...view.element.querySelectorAll('button')].find((node) => node.textContent === 'Сохранить')
+    saveButton.click()
+    saveButton.click()
+    expect(onSave).toHaveBeenCalledTimes(1)
+
+    finish()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    saveButton.click()
+    expect(onSave).toHaveBeenCalledTimes(2)
     view.element.remove()
   })
 
@@ -698,13 +836,51 @@ describe('list item', () => {
     expect(avatar.style.backgroundColor).toBeTruthy()
   })
 
+  it('shows only the last four digits of a bank card in the list', () => {
+    const card = itemCard(
+      { id: '6', title: 'Кактус', type: 'card', cardNumber: '5155 5555 5555 5555', category: 'other', updatedAt: Date.now() },
+      { onOpen: vi.fn(), onToggleFavorite: vi.fn() }
+    )
+
+    expect(card.textContent).toContain('**** 5555')
+    expect(card.textContent).not.toContain('5155')
+  })
+
+  it('masks bank and discount cards the same way', () => {
+    const bank = itemCard(
+      { id: '7', title: 'Банк', type: 'card', cardNumber: '5155 5555 5555 1133', category: 'other', updatedAt: Date.now() },
+      { onOpen: vi.fn(), onToggleFavorite: vi.fn() }
+    )
+    const loyalty = itemCard(
+      { id: '8', title: 'Магазин', type: 'loyalty', loyaltyBarcode: '4006381331133', category: 'other', updatedAt: Date.now() },
+      { onOpen: vi.fn(), onToggleFavorite: vi.fn() }
+    )
+
+    expect(bank.textContent).toContain('**** 1133')
+    expect(loyalty.textContent).toContain('**** 1133')
+  })
+
+  it('uses 6px corners for rectangular buttons but keeps round badges', () => {
+    const card = itemCard(
+      { id: '9', title: 'Почта', type: 'login', category: 'other', updatedAt: Date.now() },
+      { onOpen: vi.fn(), onToggleFavorite: vi.fn() }
+    )
+    const newItem = newItemScreen({ onBack: vi.fn(), onPick: vi.fn() })
+    const buttons = [...card.querySelectorAll('button'), ...newItem.element.querySelectorAll('button')]
+    const rectangular = buttons.filter((button) => !button.className.includes('rounded-full'))
+
+    expect(rectangular.length).toBeGreaterThan(0)
+    for (const button of rectangular) expect(button.className).toContain('rounded-[6px]')
+    expect(card.querySelector('[class*="rounded-full"]')).toBeTruthy()
+  })
+
   it('masks the barcode of a discount card in the list', () => {
     const card = itemCard(
       { id: '3', title: 'Пятёрочка', type: 'loyalty', loyaltyBarcode: '4006381333931', category: 'other', updatedAt: Date.now() },
       { onOpen: vi.fn(), onToggleFavorite: vi.fn() }
     )
 
-    expect(card.textContent).toContain('•••• 3931')
+    expect(card.textContent).toContain('**** 3931')
     expect(card.textContent).not.toContain('4006381333931')
   })
 
@@ -976,11 +1152,97 @@ describe('passport detail screen', () => {
     })
     const text = view.element.textContent
 
-    expect(text).toContain('MP 1234567')
+    expect(text).toContain('MP1234567')
     expect(text).toContain('1234567A123PB4')
     expect(text).toContain('01.05.2020')
     expect(text).toContain('01.05.2030')
     expect(text).not.toContain('Пароль')
+  })
+
+  const passportItem = (overrides = {}) => ({
+    id: 'p1',
+    type: 'passport',
+    title: 'Паспорт',
+    category: 'personal',
+    passportSeries: 'MP',
+    passportNumber: '1234567',
+    passportIdNumber: '1234567A123PB4',
+    passportIssuedBy: 'Октябрьское РУВД г. Минск',
+    passportIssuedAt: '2020-05-01',
+    passportValidUntil: '2030-05-01',
+    notes: '',
+    updatedAt: new Date(2026, 10, 25, 18, 14, 29).getTime(),
+    ...overrides
+  })
+
+  it('shows full passport values below their labels without truncation', () => {
+    const view = detailScreen({ item: passportItem(), onBack: vi.fn(), onEdit: vi.fn() })
+    const value = [...view.element.querySelectorAll('p')].find((node) => node.textContent === 'Октябрьское РУВД г. Минск')
+    const label = [...view.element.querySelectorAll('p')].find((node) => node.textContent === 'Кем выдан')
+
+    expect(value).toBeTruthy()
+    expect(value.className).not.toContain('truncate')
+    expect(value.className).toContain('break-words')
+    expect(label.nextElementSibling.querySelector('p')).toBe(value)
+  })
+
+  it('joins the series and number without a space and offers copy buttons', () => {
+    const view = detailScreen({ item: passportItem(), onBack: vi.fn(), onEdit: vi.fn() })
+
+    expect(view.element.textContent).toContain('MP1234567')
+    expect(view.element.textContent).not.toContain('MP 1234567')
+    expect(view.element.querySelector('button[aria-label="Скопировать: Серия и номер скопированы"]')).toBeTruthy()
+    expect(view.element.querySelector('button[aria-label="Скопировать: Идентификационный номер скопирован"]')).toBeTruthy()
+  })
+
+  it('shows the update time as a centered note below the card', () => {
+    const view = detailScreen({ item: passportItem(), onBack: vi.fn(), onEdit: vi.fn() })
+    const updated = [...view.element.querySelectorAll('p')].find((node) => node.textContent.startsWith('Изменено:'))
+
+    expect(updated).toBeTruthy()
+    expect(updated.className).toContain('text-center')
+    expect(updated.textContent).toContain('25.11.2026')
+    expect(updated.textContent).toContain('18:14:29')
+    expect(view.element.textContent).not.toContain('Обновлено')
+  })
+
+  it('offers an avatar with color and icon editing', () => {
+    const onAppearanceChange = vi.fn()
+    const view = detailScreen({ item: passportItem(), onBack: vi.fn(), onEdit: vi.fn(), onAppearanceChange })
+    document.body.append(view.element)
+
+    view.element.querySelector('button[aria-label="Изменить иконку"]').click()
+    expect(document.querySelectorAll('button[aria-label^="Цвет "]')).toHaveLength(28)
+    document.querySelector('button[aria-label="Значок key"]').click()
+    ;[...document.querySelectorAll('button')].find((node) => node.textContent === 'Готово').click()
+
+    expect(onAppearanceChange).toHaveBeenCalledWith({ icon: 'key', iconColor: expect.any(String) })
+    closeTopModal()
+    view.element.remove()
+  })
+
+  it('uses the same 6px corners as other record cards', () => {
+    const view = detailScreen({ item: passportItem(), onBack: vi.fn(), onEdit: vi.fn() })
+    const cards = [...view.element.querySelectorAll('div')].filter((node) =>
+      node.className.includes('border-ink-800') && node.className.includes('bg-ink-900/70')
+    )
+
+    expect(cards.length).toBeGreaterThan(0)
+    for (const card of cards) {
+      expect(card.className).toContain('rounded-[6px]')
+      expect(card.className).not.toContain('rounded-2xl')
+    }
+  })
+
+  it('shows a favorite toggle in the header', () => {
+    const onToggleFavorite = vi.fn()
+    const item = passportItem({ favorite: false })
+    const view = detailScreen({ item, onBack: vi.fn(), onEdit: vi.fn(), onToggleFavorite })
+    const star = view.element.querySelector('button[aria-label="В избранное"]')
+
+    expect(star).toBeTruthy()
+    star.click()
+    expect(onToggleFavorite).toHaveBeenCalledWith(item)
   })
 })
 
@@ -1008,6 +1270,62 @@ describe('date field', () => {
     expect(document.querySelector('.fixed.inset-0')).toBeNull()
     wrap.remove()
   })
+
+  it('opens a year grid and keeps the month when a year is chosen', () => {
+    const wrap = dateField({ label: 'Действителен до', value: '2020-05-01' })
+    document.body.append(wrap)
+
+    wrap.querySelector('button').click()
+    const overlay = document.querySelector('.fixed.inset-0')
+    const title = [...overlay.querySelectorAll('button')].find((node) => node.textContent.includes('2020'))
+    title.click()
+
+    const years = [...overlay.querySelectorAll('button')].map((node) => node.textContent.trim())
+    expect(years).toContain('2030')
+    expect(years).toContain('1950')
+
+    const year = [...overlay.querySelectorAll('button')].find((node) => node.textContent.trim() === '2030')
+    year.click()
+
+    expect(overlay.textContent).toContain('Май 2030')
+    const day = [...overlay.querySelectorAll('button')].find((node) => node.textContent.trim() === '12')
+    day.click()
+
+    expect(wrap.input.value).toBe('2030-05-12')
+    expect(document.querySelector('.fixed.inset-0')).toBeNull()
+    wrap.remove()
+  })
+
+  it('marks the displayed year in the year grid', () => {
+    const wrap = dateField({ label: 'Дата выдачи', value: '2020-05-01' })
+    document.body.append(wrap)
+
+    wrap.querySelector('button').click()
+    const overlay = document.querySelector('.fixed.inset-0')
+    const title = [...overlay.querySelectorAll('button')].find((node) => node.textContent.includes('2020'))
+    title.click()
+
+    const current = [...overlay.querySelectorAll('button')].find((node) => node.textContent.trim() === '2020')
+    expect(current.getAttribute('aria-current')).toBe('true')
+    closeTopModal()
+    wrap.remove()
+  })
+
+  it('returns from the year grid to the day grid without changing the date', () => {
+    const wrap = dateField({ label: 'Дата выдачи', value: '2020-05-01' })
+    document.body.append(wrap)
+
+    wrap.querySelector('button').click()
+    const overlay = document.querySelector('.fixed.inset-0')
+    const title = [...overlay.querySelectorAll('button')].find((node) => node.textContent.includes('2020'))
+    title.click()
+    title.click()
+
+    expect(overlay.textContent).toContain('Май 2020')
+    expect(overlay.textContent).not.toContain('1950')
+    closeTopModal()
+    wrap.remove()
+  })
 })
 
 describe('categories screen', () => {
@@ -1030,6 +1348,25 @@ describe('categories screen', () => {
 
     view.element.querySelector('button[aria-label="Удалить Общее"]').click()
     expect(onDelete).toHaveBeenCalledWith({ id: 'other', label: 'Общее', color: '#94a3b8' })
+    view.element.remove()
+  })
+
+  it('pads the color palette so the selection ring is not clipped', () => {
+    const view = categoriesScreen({
+      categories: [],
+      onBack: vi.fn(),
+      onAdd: vi.fn(),
+      onEdit: vi.fn(),
+      onDelete: vi.fn()
+    })
+    document.body.append(view.element)
+    const add = [...view.element.querySelectorAll('button')].find((node) => node.textContent.includes('Добавить категорию'))
+    add.click()
+
+    const swatch = document.querySelector('button[aria-label^="Цвет "]')
+    expect(swatch.parentElement.className).toContain('px-1')
+    expect(swatch.parentElement.className).toContain('justify-center')
+    closeTopModal()
     view.element.remove()
   })
 })
@@ -1125,10 +1462,30 @@ describe('unlock screen', () => {
     })
     const buttons = [...view.element.querySelectorAll('button')]
     const submit = buttons.find((node) => node.textContent.includes('Разблокировать'))
-    const biometric = buttons.find((node) => node.textContent.includes('Войти по биометрии'))
+    const biometric = buttons.find(
+      (node) => node.getAttribute('aria-label') === 'Войти по биометрии'
+    )
 
     expect(submit.querySelector('svg')).toBeTruthy()
     expect(biometric.querySelector('svg')).toBeTruthy()
+    expect(biometric.textContent).toBe('')
+  })
+
+  it('makes the biometric button round and centred', () => {
+    const view = unlockScreen({
+      mode: 'unlock',
+      onSubmit: vi.fn(),
+      onBiometric: vi.fn(),
+      biometricsReady: true
+    })
+    const biometric = [...view.element.querySelectorAll('button')].find(
+      (node) => node.getAttribute('aria-label') === 'Войти по биометрии'
+    )
+
+    expect(biometric.classList.contains('rounded-full')).toBe(true)
+    expect(biometric.classList.contains('mx-auto')).toBe(true)
+    expect(biometric.classList.contains('h-12')).toBe(true)
+    expect(biometric.classList.contains('w-12')).toBe(true)
   })
 
   it('never puts the cursor into the password field by itself', () => {
@@ -1259,21 +1616,47 @@ describe('card detail screen', () => {
     view.element.remove()
   })
 
-  it('does not open the color picker when the card number eye is tapped', () => {
+  it('reveals the number from the row eye and keeps the hero card free of it', () => {
     const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() })
     document.body.append(view.element)
 
-    const eye = view.element.querySelector('div[style*="linear-gradient"] button[aria-label="Показать"]')
-    eye.click()
+    const hero = view.element.querySelector('div[style*="linear-gradient"]')
+    expect(hero.querySelector('button[aria-label="Показать"]')).toBeNull()
+    const eyes = [...view.element.querySelectorAll('button[aria-label="Показать"]')]
+    expect(eyes.length).toBeGreaterThan(0)
+    eyes[0].click()
 
     expect(view.element.textContent).toContain('4111 1111 1111 3035')
     expect(document.body.textContent).not.toContain('Выберите оформление')
     view.element.remove()
   })
 
+  it('uses 6px corners for every block on the card screen', () => {
+    const view = cardDetailScreen({
+      item: { ...item, notes: 'Заметка' },
+      onBack: vi.fn(),
+      onEdit: vi.fn(),
+      onDelete: vi.fn()
+    })
+    const blocks = [...view.element.querySelectorAll('div')].filter((node) =>
+      node.className.includes('border-ink-800') && node.className.includes('bg-ink-900/70')
+    )
+
+    expect(blocks.length).toBeGreaterThan(0)
+    for (const block of blocks) expect(block.className).toContain('rounded-[6px]')
+  })
+
   it('offers three rows of colors in the icon picker', () => {
     openIconPicker({ iconName: 'mail', color: '#ec4899', onPreview: vi.fn() })
-    expect(document.querySelectorAll('button[aria-label^="Цвет "]')).toHaveLength(24)
+    expect(document.querySelectorAll('button[aria-label^="Цвет "]')).toHaveLength(28)
+    closeTopModal()
+  })
+
+  it('pads the icon picker palette so the selection ring is not clipped', () => {
+    openIconPicker({ iconName: 'mail', color: '#ec4899', onPreview: vi.fn() })
+    const swatch = document.querySelector('button[aria-label^="Цвет "]')
+    expect(swatch.parentElement.className).toContain('px-1')
+    expect(swatch.parentElement.className).toContain('justify-center')
     closeTopModal()
   })
 
@@ -1331,6 +1714,13 @@ describe('settings update section', () => {
 
   const buttonWith = (view, text) =>
     [...view.element.querySelectorAll('button')].find((node) => node.textContent.includes(text))
+
+  it('does not show the encryption algorithm note in settings', () => {
+    const view = renderSettings()
+    expect(view.element.textContent).not.toContain('AES-GCM')
+    expect(view.element.textContent).not.toContain('PBKDF2')
+    view.element.remove()
+  })
 
   it('shows the app version and the current update state', () => {
     const view = renderSettings()

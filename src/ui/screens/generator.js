@@ -2,7 +2,7 @@ import { el, icon, ICONS } from '../dom.js'
 import { toast, openModal } from '../components/feedback.js'
 import { strengthMeter } from '../components/form.js'
 import { estimateEntropy, generatePassphrase, generatePassword } from '../../core/generator.js'
-import { copyToClipboard } from '../../platform/native.js'
+import { copySecret } from '../../platform/clipboard.js'
 
 function createGenerator() {
   const state = {
@@ -66,7 +66,7 @@ function createGenerator() {
   const syncModes = () => {
     for (const button of modes.querySelectorAll('button')) {
       const active = button.dataset.mode === state.mode
-      button.className = `rounded-xl px-3 py-2 text-sm font-semibold transition ${
+      button.className = `rounded-[6px] px-3 py-2 text-sm font-semibold transition ${
         active ? 'bg-accent-500 text-white shadow-soft' : 'bg-ink-800 text-ink-300 hover:bg-ink-700'
       }`
     }
@@ -129,7 +129,7 @@ function createGenerator() {
 
   const modeButton = (id, label) =>
     el('button', {
-      class: 'rounded-xl px-3 py-2 text-sm font-semibold transition',
+      class: 'rounded-[6px] px-3 py-2 text-sm font-semibold transition',
       text: label,
       dataset: { mode: id },
       onclick: () => {
@@ -150,16 +150,16 @@ function createGenerator() {
     options,
     el('div', { class: 'grid grid-cols-2 gap-2' }, [
       el('button', {
-        class: 'flex items-center justify-center gap-2 rounded-xl bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-95 hover:bg-ink-700',
+        class: 'flex items-center justify-center gap-2 rounded-[6px] bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-95 hover:bg-ink-700',
         onclick: () => {
           render()
           toast('Обновлено', 'success', 1200)
         }
       }, [icon(ICONS.refresh, 'w-4 h-4'), el('span', { text: 'Обновить' })]),
       el('button', {
-        class: 'flex items-center justify-center gap-2 rounded-xl bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-95 hover:bg-ink-700',
+        class: 'flex items-center justify-center gap-2 rounded-[6px] bg-ink-800 py-2.5 text-sm font-semibold text-ink-200 transition active:scale-95 hover:bg-ink-700',
         onclick: async () => {
-          await copyToClipboard(output.textContent)
+          await copySecret(output.textContent)
           toast('Скопировано', 'success', 1400)
         }
       }, [icon(ICONS.copy, 'w-4 h-4'), el('span', { text: 'Копировать' })])

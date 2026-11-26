@@ -222,7 +222,7 @@ export function openScanner({ title = 'Сканировать штрихкод',
 export function scannerButton({ onScan, label = 'Сканировать штрихкод' } = {}) {
   return el('button', {
     type: 'button',
-    class: 'rounded-xl p-2.5 text-ink-400 transition active:scale-95 hover:bg-ink-800 hover:text-ink-100',
+    class: 'rounded-[6px] p-2.5 text-ink-400 transition active:scale-95 hover:bg-ink-800 hover:text-ink-100',
     'aria-label': label,
     onclick: (event) => {
       event.preventDefault()

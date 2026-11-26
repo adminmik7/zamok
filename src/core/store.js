@@ -4,6 +4,7 @@ import { decryptJson, deriveKey, encryptJson, randomSalt, PBKDF2_ITERATIONS } fr
 const VAULT_KEY = 'zamok_vault_v1'
 const SETTINGS_KEY = 'zamok_settings_v1'
 const CATEGORIES_KEY = 'zamok_categories_v1'
+const DRAFT_KEY = 'zamok_draft_v1'
 
 export const DEFAULT_SETTINGS = {
   autoLockMs: 60000,
@@ -30,7 +31,8 @@ export const CATEGORIES = DEFAULT_CATEGORIES.map((category) => ({ ...category })
 export const CATEGORY_COLORS = [
   '#6366f1', '#06b6d4', '#22c55e', '#f59e0b', '#ec4899', '#a855f7', '#f97316', '#94a3b8',
   '#ef4444', '#f43f5e', '#d946ef', '#8b5cf6', '#3b82f6', '#0ea5e9', '#14b8a6', '#84cc16',
-  '#eab308', '#a16207', '#78716c', '#475569', '#1e293b', '#f8fafc', '#fb7185', '#4ade80'
+  '#eab308', '#a16207', '#78716c', '#475569', '#1e293b', '#f8fafc', '#fb7185', '#4ade80',
+  '#fbbf24', '#818cf8', '#2dd4bf', '#fda4af'
 ]
 
 export async function readCategories() {
@@ -95,6 +97,15 @@ export async function writeNative(key, value) {
   } catch {
     writeRaw(key, value)
   }
+}
+
+async function removeNative(key) {
+  try {
+    await Preferences.remove({ key })
+  } catch {
+    void 0
+  }
+  removeRaw(key)
 }
 
 export async function readSettings() {
@@ -167,15 +178,19 @@ export async function writeVaultMeta(meta) {
 }
 
 export async function resetAll() {
-  for (const key of [VAULT_KEY, SETTINGS_KEY, CATEGORIES_KEY]) {
-    try {
-      await Preferences.remove({ key })
-    } catch {
-      void 0
-    }
-    removeRaw(key)
-  }
+  for (const key of [VAULT_KEY, SETTINGS_KEY, CATEGORIES_KEY, DRAFT_KEY]) await removeNative(key)
   CATEGORIES.splice(0, CATEGORIES.length, ...DEFAULT_CATEGORIES.map((category) => ({ ...category })))
+}
+
+function normalizeTotp(entry) {
+  const digits = Number(entry?.totpDigits)
+  const period = Number(entry?.totpPeriod)
+  const algorithm = entry?.totpAlgorithm
+  return {
+    totpDigits: digits === 8 ? 8 : 6,
+    totpPeriod: [15, 30, 60].includes(period) ? period : 30,
+    totpAlgorithm: ['SHA1', 'SHA256', 'SHA512'].includes(algorithm) ? algorithm : 'SHA1'
+  }
 }
 
 export class Vault {
@@ -236,6 +251,29 @@ export class Vault {
     await writeVaultMeta(next)
   }
 
+  async saveDraft(payload) {
+    if (!this.key) throw new Error('Хранилище заблокировано — разблокируйте его заново')
+    const encrypted = await encryptJson(this.key, payload)
+    await writeNative(DRAFT_KEY, JSON.stringify(encrypted))
+  }
+
+  async readDraft() {
+    if (!this.key) return null
+    const native = await readNative(DRAFT_KEY)
+    const raw = native ?? readRaw(DRAFT_KEY)
+    if (!raw) return null
+    try {
+      const encrypted = JSON.parse(raw)
+      return await decryptJson(this.key, { iv: encrypted.iv, data: encrypted.data })
+    } catch {
+      return null
+    }
+  }
+
+  async clearDraft() {
+    await removeNative(DRAFT_KEY)
+  }
+
   async batch(action) {
     this.batchDepth += 1
     try {
@@ -278,6 +316,7 @@ export class Vault {
       totpSecret: entry.totpSecret || '',
       totpIssuer: entry.totpIssuer || '',
       totpAccount: entry.totpAccount || '',
+      ...normalizeTotp(entry),
       type: entry.type || 'login',
       cardNumber: entry.cardNumber || '',
       cardExpiry: entry.cardExpiry || '',
@@ -418,6 +457,7 @@ export class Vault {
         totpSecret: item.totpSecret || '',
         totpIssuer: item.totpIssuer || '',
         totpAccount: item.totpAccount || '',
+        ...normalizeTotp(item),
         type: item.type || 'login',
         cardNumber: item.cardNumber || '',
         cardExpiry: item.cardExpiry || '',

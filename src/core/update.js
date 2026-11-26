@@ -29,6 +29,13 @@ export function compareVersions(a, b) {
   return 0
 }
 
+function parseSha256(value) {
+  const text = String(value ?? '')
+  const match = /(?:^|\n)\s*sha-256:\s*([a-f0-9]{64})\b/i.exec(text)
+  const digest = match?.[1] ?? text.trim()
+  return /^[a-f0-9]{64}$/i.test(digest) ? digest.toLowerCase() : ''
+}
+
 export function parseRelease(payload) {
   if (!payload || typeof payload !== 'object') return null
   const rawTag = payload.tag_name ?? payload.tag ?? ''
@@ -42,6 +49,7 @@ export function parseRelease(payload) {
     tag,
     name: String(payload.name ?? tag),
     notes: typeof payload.body === 'string' ? payload.body : typeof payload.notes === 'string' ? payload.notes : '',
+    sha256: parseSha256(payload.sha256 ?? payload.body ?? payload.notes ?? ''),
     url: String(payload.html_url ?? payload.url ?? RELEASE_PAGE_URL),
     asset: apk
       ? {

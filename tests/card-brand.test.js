@@ -57,6 +57,14 @@ describe('card brand marks', () => {
     view.element.remove()
   })
 
+  it('uses the Flaticon chip image', () => {
+    const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn() })
+    const hero = view.element.querySelector('div[style*="linear-gradient"]')
+
+    expect(hero.querySelector('img[src="./chip-flaticon.png"]')).toBeTruthy()
+    expect(hero.querySelector('svg[viewBox="0 0 64 48"]')).toBeNull()
+  })
+
   it('keeps the card number on a single line', () => {
     const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn() })
     document.body.append(view.element)
@@ -78,7 +86,7 @@ describe('card brand marks', () => {
     view.element.remove()
   })
 
-  it('pushes the reveal button to the right edge of the card', () => {
+  it('keeps the hero card number full width without a reveal button', () => {
     const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn() })
     document.body.append(view.element)
 
@@ -86,10 +94,7 @@ describe('card brand marks', () => {
       node.textContent.includes('•••• •••• •••• 2113')
     )
     const row = number.parentElement
-    expect(row.className).toContain('justify-between')
-
-    const eye = row.querySelector('button[aria-label="Показать"]')
-    expect(eye.className).toContain('shrink-0')
+    expect(row.querySelector('button[aria-label="Показать"]')).toBeNull()
     expect(number.className).toContain('flex-1')
     view.element.remove()
   })

@@ -6,7 +6,8 @@ import { looksWeak } from '../../core/generator.js'
 import { generateTotp } from '../../core/otp.js'
 import { formatCountdown } from '../../core/totp.js'
 import { formatIsoDate } from '../../core/format.js'
-import { copyToClipboard, clearClipboard, hapticLight } from '../../platform/native.js'
+import { hapticLight } from '../../platform/native.js'
+import { copySecret } from '../../platform/clipboard.js'
 import { toast, openModal } from '../components/feedback.js'
 import { photoBlock } from '../components/photo.js'
 
@@ -74,12 +75,12 @@ export function openIconPicker({ iconName, color, onPreview, onConfirm, onCancel
   const makeIconButton = (name) => {
     const button = el('button', {
       type: 'button',
-      class: 'flex h-10 items-center justify-center rounded-xl border transition active:scale-95',
+      class: 'flex h-10 items-center justify-center rounded-[6px] border transition active:scale-95',
       'aria-label': `Значок ${name}`
     })
     button.apply = () => {
       const selected = currentIcon === name
-      button.className = `flex h-10 items-center justify-center rounded-xl border transition active:scale-95 ${
+      button.className = `flex h-10 items-center justify-center rounded-[6px] border transition active:scale-95 ${
         selected
           ? 'border-white bg-ink-800 text-ink-50'
           : 'border-ink-800 bg-ink-950 text-ink-300 hover:border-ink-700 hover:text-ink-100'
@@ -112,7 +113,7 @@ export function openIconPicker({ iconName, color, onPreview, onConfirm, onCancel
       preview,
       el('div', { class: 'space-y-2' }, [
         el('span', { class: 'text-xs font-medium tracking-wide text-ink-400 uppercase', text: 'Цвет' }),
-        el('div', { class: 'flex flex-wrap gap-2' }, colorButtons)
+        el('div', { class: 'flex flex-wrap justify-center gap-2 px-1' }, colorButtons)
       ]),
       el('div', { class: 'space-y-2' }, [
         el('span', { class: 'text-xs font-medium tracking-wide text-ink-400 uppercase', text: 'Значок' }),
@@ -136,34 +137,100 @@ export function openIconPicker({ iconName, color, onPreview, onConfirm, onCancel
   })
 }
 
+function appearanceAvatar({ iconName, color, onChange }) {
+  let currentIcon = iconName
+  let currentColor = color
+
+  const badge = el('span', {
+    class:
+      'absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-ink-900 bg-ink-800 text-ink-300'
+  }, [icon(ICONS.edit, 'w-3 h-3')])
+
+  const avatar = el('button', {
+    type: 'button',
+    class: 'relative flex h-16 w-16 items-center justify-center rounded-full text-ink-950 transition active:scale-95',
+    'aria-label': 'Изменить иконку'
+  })
+
+  const paint = () => {
+    avatar.style.backgroundColor = currentColor
+    avatar.replaceChildren(icon(ICONS[currentIcon] ?? ICONS.globe, 'w-7 h-7'), badge)
+  }
+  paint()
+
+  avatar.addEventListener('click', () => {
+    hapticLight()
+    const startIcon = currentIcon
+    const startColor = currentColor
+    openIconPicker({
+      iconName: startIcon,
+      color: startColor,
+      onPreview: (choice) => {
+        currentIcon = choice.icon
+        currentColor = choice.iconColor
+        paint()
+      },
+      onConfirm: (choice) => { onChange?.(choice) },
+      onCancel: () => {
+        currentIcon = startIcon
+        currentColor = startColor
+        paint()
+      }
+    })
+  })
+  return avatar
+}
+
+function favoriteButton({ favorite, onToggle }) {
+  const star = icon(ICONS.star, 'w-5 h-5')
+  if (favorite) star.setAttribute('fill', 'currentColor')
+  return el('button', {
+    class: `rounded-[6px] p-2.5 transition active:scale-90 hover:bg-ink-800 ${
+      favorite ? 'text-warn-400' : 'text-ink-400 hover:text-ink-100'
+    }`,
+    'aria-label': favorite ? 'Убрать из избранного' : 'В избранное',
+    onclick: () => onToggle?.()
+  }, [star])
+}
+
+function copyAction(value, message, clipboardClearMs) {
+  return el('button', {
+    class: 'rounded-[6px] p-1.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
+    'aria-label': `Скопировать: ${message}`,
+    onclick: async () => {
+      await copySecret(value, { clearMs: clipboardClearMs, onClear: () => toast('Буфер обмена очищен', 'info', 1600) })
+      toast(message, 'success', 1400)
+    }
+  }, [icon(ICONS.copy, 'w-5 h-5')])
+}
+
 function row(label, value, { mono = false, action = null } = {}) {
-  return el('div', { class: 'flex items-start justify-between gap-4 py-2.5' }, [
-    el('span', { class: 'shrink-0 text-sm text-ink-400', text: label }),
-    el('div', { class: 'min-w-0 flex-1 text-right' }, [
-      el('span', {
-        class: `break-all text-sm text-ink-100 ${mono ? 'font-mono' : ''}`,
-        text: value || '—'
-      }),
+  return el('div', { class: 'py-2.5' }, [
+    el('p', { class: 'text-xs font-medium tracking-wide text-ink-500 uppercase', text: label }),
+    el('div', { class: 'mt-1 flex items-start justify-between gap-3' }, [
+      el('p', { class: `min-w-0 break-words text-sm text-ink-100 ${mono ? 'font-mono' : ''}`, text: value || '—' }),
       action
     ])
   ])
 }
 
-function passportDetail({ item, onBack, onEdit }) {
+function passportDetail({ item, onBack, onEdit, onToggleFavorite, onAppearanceChange, clipboardClearMs = 30000 }) {
   const category = categoryOf(item.category)
+  const seriesAndNumber = [item.passportSeries, item.passportNumber].filter(Boolean).join('')
 
-  const header = el('div', { class: 'flex items-center gap-3' }, [
+  const header = el('div', { class: 'flex items-center gap-1' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),
-    el('div', { class: 'min-w-0 flex-1' }, [
+    el('div', { class: 'min-w-0 flex-1 px-1' }, [
       el('h1', { class: 'truncate text-lg font-semibold text-ink-50', text: item.title || 'Паспорт' }),
       el('p', { class: 'truncate text-xs text-ink-500', text: category.label })
     ]),
+    favoriteButton({ favorite: item.favorite, onToggle: () => onToggleFavorite?.(item) }),
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Изменить',
       onclick: onEdit
     }, [icon(ICONS.edit, 'w-5 h-5')])
@@ -171,11 +238,31 @@ function passportDetail({ item, onBack, onEdit }) {
 
   const divider = () => el('div', { class: 'h-px bg-ink-800' })
 
+  const avatar = appearanceAvatar({
+    iconName: item.icon && ICONS[item.icon] ? item.icon : defaultAvatarIcon(item.type),
+    color: item.iconColor || category.color,
+    onChange: onAppearanceChange
+  })
+
+  const hero = el('div', { class: 'rounded-[6px] border border-ink-800 bg-ink-900/70 p-5 text-center' }, [
+    el('div', { class: 'flex justify-center' }, [avatar]),
+    el('h1', { class: 'mt-3 break-words text-xl font-semibold text-ink-50', text: item.title || 'Паспорт' }),
+    el('p', { class: 'mt-1 text-xs text-ink-500', text: category.label })
+  ])
+
   const body = el('div', { class: 'space-y-4' }, [
-    el('div', { class: 'rounded-2xl border border-ink-800 bg-ink-900/70 p-4' }, [
-      row('Серия и номер', [item.passportSeries, item.passportNumber].filter(Boolean).join(' ')),
+    hero,
+    el('div', { class: 'rounded-[6px] border border-ink-800 bg-ink-900/70 p-4' }, [
+      row('Серия и номер', seriesAndNumber, {
+        action: seriesAndNumber ? copyAction(seriesAndNumber, 'Серия и номер скопированы', clipboardClearMs) : null
+      }),
       divider(),
-      row('Идентификационный номер', item.passportIdNumber, { mono: true }),
+      row('Идентификационный номер', item.passportIdNumber, {
+        mono: true,
+        action: item.passportIdNumber
+          ? copyAction(item.passportIdNumber, 'Идентификационный номер скопирован', clipboardClearMs)
+          : null
+      }),
       divider(),
       row('Кем выдан', item.passportIssuedBy),
       divider(),
@@ -183,17 +270,19 @@ function passportDetail({ item, onBack, onEdit }) {
       divider(),
       row('Действителен до', formatIsoDate(item.passportValidUntil)),
       divider(),
-      row('Категория', category.label),
-      divider(),
-      row('Обновлено', new Date(item.updatedAt).toLocaleString('ru-RU'))
+      row('Категория', category.label)
     ]),
     item.notes
-      ? el('div', { class: 'rounded-2xl border border-ink-800 bg-ink-900/70 p-4' }, [
+      ? el('div', { class: 'rounded-[6px] border border-ink-800 bg-ink-900/70 p-4' }, [
           el('span', { class: 'text-xs font-medium uppercase tracking-wide text-ink-400', text: 'Заметки' }),
           el('p', { class: 'mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-200', text: item.notes })
         ])
       : null,
-    photoBlock(item.photo)
+    photoBlock(item.photo),
+    el('p', {
+      class: 'pt-1 text-center text-xs text-ink-500',
+      text: `Изменено: ${new Date(item.updatedAt).toLocaleString('ru-RU')}`
+    })
   ])
 
   return el('div', { class: 'flex h-full flex-col bg-ink-950' }, [
@@ -207,18 +296,17 @@ function passportDetail({ item, onBack, onEdit }) {
 
 export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl, onAppearanceChange, clipboardClearMs = 30000 }) {
   if (item.type === 'passport') {
-    return { element: passportDetail({ item, onBack, onEdit }) }
+    return { element: passportDetail({ item, onBack, onEdit, onToggleFavorite, onAppearanceChange, clipboardClearMs }) }
   }
   const category = categoryOf(item.category)
   const typeLabel = item.type === 'otp' ? 'Одноразовый пароль' : item.type === 'note' ? 'Заметка' : 'Пароль'
   let revealed = false
-  let clearTimer = null
 
   const passwordValue = el('span', { class: 'break-all font-mono text-base tracking-wide text-ink-50', text: '••••••••••' })
   const strength = el('div')
 
   const revealBtn = el('button', {
-    class: 'rounded-xl p-2 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
+    class: 'rounded-[6px] p-2 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
     'aria-label': 'Показать пароль'
   })
 
@@ -227,21 +315,12 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
     passwordValue.textContent = revealed ? item.password : '••••••••••'
   }
 
-  const scheduleClear = () => {
-    if (clearTimer) clearTimeout(clearTimer)
-    if (clipboardClearMs > 0) {
-      clearTimer = setTimeout(async () => {
-        await clearClipboard()
-        toast('Буфер обмена очищен', 'info', 1600)
-      }, clipboardClearMs)
-    }
-  }
+  const clearNotice = () => toast('Буфер обмена очищен', 'info', 1600)
 
   const copyPassword = async () => {
-    await copyToClipboard(item.password)
+    await copySecret(item.password, { clearMs: clipboardClearMs, onClear: clearNotice })
     hapticLight()
     toast('Пароль скопирован', 'success', 1400)
-    scheduleClear()
   }
 
   revealBtn.addEventListener('click', () => {
@@ -280,7 +359,7 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
   const updateTotp = async () => {
     if (!item.totpSecret || !totpBlock) return
     try {
-      const result = await generateTotp(item.totpSecret)
+      const result = await generateTotp(item.totpSecret, item.totpDigits, item.totpPeriod, item.totpAlgorithm)
       const codeNode = totpBlock.querySelector('.font-mono.text-2xl')
       const timeNode = totpBlock.querySelector('.font-mono.text-sm')
       const bar = totpBlock.querySelector('.h-full')
@@ -296,19 +375,11 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
     updateTotp()
   }
 
-  const star = icon(ICONS.star, 'w-5 h-5')
-  if (item.favorite) star.setAttribute('fill', 'currentColor')
-  const favoriteBtn = el('button', {
-    class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${
-      item.favorite ? 'text-warn-400' : 'text-ink-400 hover:text-ink-100'
-    }`,
-    'aria-label': item.favorite ? 'Убрать из избранного' : 'В избранное',
-    onclick: () => onToggleFavorite?.(item)
-  }, [star])
+  const favoriteBtn = favoriteButton({ favorite: item.favorite, onToggle: () => onToggleFavorite?.(item) })
 
   const header = el('div', { class: 'flex items-center gap-1' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),
@@ -318,7 +389,7 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
     ]),
     favoriteBtn,
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Изменить',
       onclick: onEdit
     }, [icon(ICONS.edit, 'w-5 h-5')])
@@ -334,46 +405,10 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
       ])
     ])
 
-  let avatarIconName = item.icon && ICONS[item.icon] ? item.icon : defaultAvatarIcon(item.type)
-  let avatarColor = item.iconColor || category.color
-
-  const avatarBadge = el('span', {
-    class:
-      'absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-ink-900 bg-ink-800 text-ink-300'
-  }, [icon(ICONS.edit, 'w-3 h-3')])
-
-  const avatar = el('button', {
-    type: 'button',
-    class: 'relative flex h-16 w-16 items-center justify-center rounded-full text-ink-950 transition active:scale-95',
-    'aria-label': 'Изменить иконку',
-    style: { backgroundColor: avatarColor }
-  })
-
-  const paintAvatar = () => {
-    avatar.style.backgroundColor = avatarColor
-    avatar.replaceChildren(icon(ICONS[avatarIconName] ?? ICONS.globe, 'w-7 h-7'), avatarBadge)
-  }
-  paintAvatar()
-
-  avatar.addEventListener('click', () => {
-    hapticLight()
-    const startIcon = avatarIconName
-    const startColor = avatarColor
-    openIconPicker({
-      iconName: startIcon,
-      color: startColor,
-      onPreview: (choice) => {
-        avatarIconName = choice.icon
-        avatarColor = choice.iconColor
-        paintAvatar()
-      },
-      onConfirm: (choice) => { onAppearanceChange?.(choice) },
-      onCancel: () => {
-        avatarIconName = startIcon
-        avatarColor = startColor
-        paintAvatar()
-      }
-    })
+  const avatar = appearanceAvatar({
+    iconName: item.icon && ICONS[item.icon] ? item.icon : defaultAvatarIcon(item.type),
+    color: item.iconColor || category.color,
+    onChange: onAppearanceChange
   })
 
   const hero = el('div', { class: 'rounded-[6px] border border-ink-800 bg-ink-900/70 p-5 text-center' }, [
@@ -384,16 +419,6 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
       : null
   ])
 
-  const copyAction = (value, message) =>
-    el('button', {
-      class: 'rounded-lg p-1.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
-      'aria-label': `Скопировать: ${message}`,
-      onclick: async () => {
-        await copyToClipboard(value)
-        toast(message, 'success', 1400)
-      }
-    }, [icon(ICONS.copy, 'w-5 h-5')])
-
   const passwordRow = item.password
     ? el('div', { class: 'border-b border-ink-800/70 px-4 py-3 last:border-0' }, [
         el('p', { class: 'text-xs font-medium tracking-wide text-ink-500 uppercase', text: 'Пароль' }),
@@ -402,7 +427,7 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
           el('div', { class: 'flex shrink-0 items-center gap-0.5' }, [
             revealBtn,
             el('button', {
-              class: 'rounded-xl p-2 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
+              class: 'rounded-[6px] p-2 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
               'aria-label': 'Скопировать пароль',
               onclick: copyPassword
             }, [icon(ICONS.copy, 'w-4.5 h-4.5')])
@@ -414,7 +439,7 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
 
   const factRows = [
     item.username
-      ? fieldRow('Логин', item.username, copyAction(item.username, 'Логин скопирован'))
+      ? fieldRow('Логин', item.username, copyAction(item.username, 'Логин скопирован', clipboardClearMs))
       : null,
     passwordRow,
     item.url

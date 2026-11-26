@@ -26,7 +26,7 @@ export function loyaltyDetailScreen({
   const star = icon(ICONS.star, 'w-5 h-5')
   if (item.favorite) star.setAttribute('fill', 'currentColor')
   const favoriteBtn = el('button', {
-    class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${
+    class: `rounded-[6px] p-2.5 transition active:scale-90 hover:bg-ink-800 ${
       item.favorite ? 'text-warn-400' : 'text-ink-400 hover:text-ink-100'
     }`,
     'aria-label': item.favorite ? 'Убрать из избранного' : 'В избранное',
@@ -35,7 +35,7 @@ export function loyaltyDetailScreen({
 
   const header = el('div', { class: 'flex items-center gap-1' }, [
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Назад',
       onclick: onBack
     }, [icon(ICONS.back, 'w-5 h-5')]),
@@ -45,7 +45,7 @@ export function loyaltyDetailScreen({
     ]),
     favoriteBtn,
     el('button', {
-      class: 'rounded-xl p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
+      class: 'rounded-[6px] p-2.5 text-ink-300 transition active:scale-90 hover:bg-ink-800',
       'aria-label': 'Изменить',
       onclick: onEdit
     }, [icon(ICONS.edit, 'w-5 h-5')])

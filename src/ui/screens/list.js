@@ -1,6 +1,6 @@
 import { el, icon, ICONS } from '../dom.js'
 import { CATEGORIES } from '../../core/store.js'
-import { maskedCardNumber, cardBrand, cardGradient } from './card.js'
+import { cardBrand, cardGradient } from './card.js'
 
 export function categoryOf(id) {
   return CATEGORIES.find((item) => item.id === id) ?? CATEGORIES[CATEGORIES.length - 1]
@@ -8,6 +8,11 @@ export function categoryOf(id) {
 
 function initialOf(title) {
   return (title || '?').trim().charAt(0).toUpperCase() || '?'
+}
+
+function maskedTail(value, emptyLabel) {
+  const digits = String(value ?? '').replace(/\D/g, '').slice(-4)
+  return digits ? `**** ${digits}` : emptyLabel
 }
 
 // A compact payment-card badge: brand marks are far easier to recognise in a
@@ -88,13 +93,9 @@ export function itemCard(item, { onOpen, onToggleFavorite }) {
 
   const subtitleText =
     item.type === 'card'
-      ? item.cardNumber
-        ? maskedCardNumber(item.cardNumber)
-        : 'Банковская карта'
+      ? maskedTail(item.cardNumber, 'Банковская карта')
       : item.type === 'loyalty'
-        ? item.loyaltyBarcode
-          ? `•••• ${String(item.loyaltyBarcode).replace(/\D/g, '').slice(-4)}`
-          : 'Скидочная карта'
+        ? maskedTail(item.loyaltyBarcode, 'Скидочная карта')
         : item.type === 'passport'
           ? [item.passportSeries, item.passportNumber].filter(Boolean).join(' ') || 'Паспорт'
           : item.type === 'note'
@@ -106,7 +107,7 @@ export function itemCard(item, { onOpen, onToggleFavorite }) {
   if (item.favorite) star.setAttribute('fill', 'currentColor')
 
   const favBtn = el('button', {
-    class: `rounded-xl p-2.5 transition active:scale-90 hover:bg-ink-800 ${
+    class: `rounded-[6px] p-2.5 transition active:scale-90 hover:bg-ink-800 ${
       item.favorite ? 'text-warn-400' : 'text-ink-500 hover:text-ink-200'
     }`,
     'aria-label': item.favorite ? 'Убрать из избранного' : 'В избранное',
@@ -139,7 +140,7 @@ export function emptyState({ title, description, actionLabel, onAction }) {
     ]),
     actionLabel
       ? el('button', {
-          class: 'rounded-xl bg-accent-500 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-accent-400',
+          class: 'rounded-[6px] bg-accent-500 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition active:scale-95 hover:bg-accent-400',
           text: actionLabel,
           onclick: onAction
         })
