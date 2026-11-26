@@ -1507,6 +1507,31 @@ describe('unlock screen', () => {
     expect(submit.classList.contains('font-semibold')).toBe(true)
   })
 
+  it('shows a validation error as a toast instead of inline text', () => {
+    vi.useFakeTimers()
+    try {
+      document.querySelector('#toast-host')?.replaceChildren()
+      const view = unlockScreen({
+        mode: 'unlock',
+        onSubmit: vi.fn(),
+        onBiometric: vi.fn(),
+        biometricsReady: false
+      })
+      document.body.append(view.element)
+      const submit = [...view.element.querySelectorAll('button')].find((node) =>
+        node.textContent.includes('Разблокировать')
+      )
+
+      submit.click()
+
+      expect(document.querySelector('#toast-host').textContent).toContain('Введите мастер-пароль')
+      expect([...view.element.querySelectorAll('p')].some((node) => node.textContent === 'Введите мастер-пароль')).toBe(false)
+      view.element.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('hides the hint while the master password field is focused', () => {
     const view = unlockScreen({
       mode: 'unlock',

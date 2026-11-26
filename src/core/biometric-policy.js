@@ -8,3 +8,8 @@ export function shouldAutoPromptBiometric({ pending, screen, settings, ready, hi
   if (hidden) return false
   return true
 }
+
+export function shouldShowBiometricErrorToast({ auto, kind }) {
+  if (auto) return false
+  return Boolean(kind)
+}

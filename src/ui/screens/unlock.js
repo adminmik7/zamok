@@ -54,7 +54,6 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
     eye.classList.add('absolute', 'right-2', 'top-1/2', '-translate-y-1/2')
     return el('div', { class: 'relative flex items-center' }, [input, eye])
   }
-  const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
   const submit = el('button', {
     class:
       'flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-accent-500 text-base font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400'
@@ -64,13 +63,11 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
   ])
 
   const showError = (message) => {
-    error.textContent = message
-    error.classList.remove('hidden')
+    toast(message, 'error', 2200)
   }
 
   const doSubmit = async () => {
     if (submit.disabled) return
-    error.classList.add('hidden')
     const value = password.value
     if (!value) {
       showError('Введите мастер-пароль')
@@ -123,7 +120,6 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
     el('div', { class: 'space-y-3' }, [
       withReveal(password),
       isCreate ? withReveal(confirm) : null,
-      error,
       submit
     ]),
     biometricsReady

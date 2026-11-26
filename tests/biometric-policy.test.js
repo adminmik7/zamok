@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shouldAutoPromptBiometric } from '../src/core/biometric-policy.js'
+import { shouldAutoPromptBiometric, shouldShowBiometricErrorToast } from '../src/core/biometric-policy.js'
 
 const base = {
   pending: true,
@@ -26,5 +26,17 @@ describe('biometric auto prompt', () => {
   it('waits until the app is visible and the vault is locked', () => {
     expect(shouldAutoPromptBiometric({ ...base, hidden: true })).toBe(false)
     expect(shouldAutoPromptBiometric({ ...base, screen: 'list' })).toBe(false)
+  })
+})
+
+describe('biometric error toast', () => {
+  it('stays silent when the automatic prompt is declined after returning from background', () => {
+    expect(shouldShowBiometricErrorToast({ auto: true, kind: 'cancel' })).toBe(false)
+    expect(shouldShowBiometricErrorToast({ auto: true, kind: 'failed' })).toBe(false)
+  })
+
+  it('still reports a declined manual biometric tap', () => {
+    expect(shouldShowBiometricErrorToast({ auto: false, kind: 'cancel' })).toBe(true)
+    expect(shouldShowBiometricErrorToast({ auto: false, kind: 'unknown' })).toBe(true)
   })
 })

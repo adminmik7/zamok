@@ -4,7 +4,7 @@ import { Vault, CATEGORIES, readSettings, writeSettings, resetAll, DEFAULT_SETTI
 import { isWebCryptoAvailable } from './core/crypto.js'
 import { pluralRecords } from './core/format.js'
 import { matchesQuery } from './core/search.js'
-import { shouldAutoPromptBiometric } from './core/biometric-policy.js'
+import { shouldAutoPromptBiometric, shouldShowBiometricErrorToast } from './core/biometric-policy.js'
 import { classifyBiometricError, BIOMETRIC_ERROR_MESSAGES } from './core/biometric-errors.js'
 import { clearFailures, registerFailure, remainingLockMs } from './core/attempt-limit.js'
 import {
@@ -232,7 +232,7 @@ function tryAutoBiometric() {
     })
     if (!stillAllowed || !biometricRunner) return
     autoBiometricPending = false
-    biometricRunner()
+    biometricRunner({ silent: true })
   })
 }
 
@@ -598,7 +598,7 @@ async function renderUnlock() {
     }
   }
 
-  const requestBiometric = async () => {
+  const requestBiometric = async ({ silent = false } = {}) => {
     if (busy) return
     busy = true
     try {
@@ -614,11 +614,15 @@ async function renderUnlock() {
           await deleteMasterCredential()
           credentialStale = true
         }
-        toast(BIOMETRIC_ERROR_MESSAGES[kind], 'error')
+        if (shouldShowBiometricErrorToast({ auto: silent, kind })) {
+          toast(BIOMETRIC_ERROR_MESSAGES[kind], 'error')
+        }
         return
       }
       if (!password) {
-        toast(BIOMETRIC_ERROR_MESSAGES.unknown, 'error')
+        if (shouldShowBiometricErrorToast({ auto: silent, kind: 'unknown' })) {
+          toast(BIOMETRIC_ERROR_MESSAGES.unknown, 'error')
+        }
         return
       }
       try {
