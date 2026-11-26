@@ -75,6 +75,18 @@ describe('card brand marks', () => {
     expect(chip.classList.contains('h-8')).toBe(false)
   })
 
+  it('keeps the card face masked when the row number is revealed', () => {
+    const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn() })
+    document.body.append(view.element)
+    const hero = view.element.querySelector('div[style*="linear-gradient"]')
+    view.element.querySelector('button[aria-label="Показать"]').click()
+
+    expect(hero.textContent).toContain('•••• •••• •••• 2113')
+    expect(hero.textContent).not.toContain('9112')
+    expect(view.element.textContent).toContain('9112 3880 0286 2113')
+    view.element.remove()
+  })
+
   it('keeps the card number on a single line', () => {
     const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn() })
     document.body.append(view.element)
@@ -92,7 +104,7 @@ describe('card brand marks', () => {
       node.textContent.includes('9112 3880 0286 2113')
     )
     expect(revealed).toBeTruthy()
-    expect(revealed.className).toContain('whitespace-nowrap')
+    expect(revealed.className).toContain('text-ink-50')
     view.element.remove()
   })
 

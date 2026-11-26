@@ -116,10 +116,14 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
 
   const numberNodes = []
   const numberEyes = []
+  let heroNumber = null
   let numberRevealed = false
   const syncNumber = () => {
-    const text = numberRevealed ? formatCardNumber(item.cardNumber) : maskedCardNumber(item.cardNumber)
-    for (const node of numberNodes) node.textContent = text
+    const masked = maskedCardNumber(item.cardNumber)
+    const full = formatCardNumber(item.cardNumber)
+    for (const node of numberNodes) {
+      node.textContent = node === heroNumber ? masked : numberRevealed ? full : masked
+    }
     for (const button of numberEyes) {
       button.replaceChildren(icon(numberRevealed ? ICONS.eyeOff : ICONS.eye, 'w-5 h-5'))
     }
@@ -159,6 +163,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
     class: 'min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[clamp(13px,4.6vw,17px)] leading-tight tracking-[0.06em] text-white'
   })
   numberNodes.push(cardNumberText)
+  heroNumber = cardNumberText
 
   const chip = el('img', { src: './chip-flaticon.png', alt: '', class: 'mt-4 h-12 w-[66px] object-contain' })
 
