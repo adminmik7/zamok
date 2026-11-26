@@ -27,6 +27,19 @@ function createGenerator() {
   const modes = el('div', { class: 'grid grid-cols-2 gap-2' })
   const lengthWrap = el('div', { class: 'space-y-2' })
   const options = el('div', { class: 'space-y-1' })
+  const lengthLabel = el('span', { class: 'text-ink-300' })
+  const lengthValue = el('span', { class: 'font-semibold text-ink-50' })
+  const lengthRange = el('input', { type: 'range', class: 'w-full accent-accent-500' })
+  lengthRange.addEventListener('input', () => {
+    if (state.mode === 'password') state.length = Number(lengthRange.value)
+    else state.words = Number(lengthRange.value)
+    lengthValue.textContent = lengthRange.value
+    render()
+  })
+  lengthWrap.append(
+    el('div', { class: 'flex items-center justify-between text-sm' }, [lengthLabel, lengthValue]),
+    lengthRange
+  )
 
   const render = () => {
     const value =
@@ -74,26 +87,11 @@ function createGenerator() {
 
   const syncLength = () => {
     const isPassword = state.mode === 'password'
-    lengthWrap.replaceChildren(
-      el('div', { class: 'flex items-center justify-between text-sm' }, [
-        el('span', { class: 'text-ink-300', text: isPassword ? 'Длина' : 'Слов' }),
-        el('span', { class: 'font-semibold text-ink-50', text: String(isPassword ? state.length : state.words) })
-      ])
-    )
-    const range = el('input', {
-      type: 'range',
-      min: isPassword ? 6 : 3,
-      max: isPassword ? 64 : 8,
-      value: isPassword ? state.length : state.words,
-      class: 'w-full accent-accent-500'
-    })
-    range.addEventListener('input', () => {
-      if (isPassword) state.length = Number(range.value)
-      else state.words = Number(range.value)
-      syncLength()
-      render()
-    })
-    lengthWrap.append(range)
+    lengthLabel.textContent = isPassword ? 'Длина' : 'Слов'
+    lengthRange.min = isPassword ? '6' : '3'
+    lengthRange.max = isPassword ? '64' : '8'
+    lengthRange.value = String(isPassword ? state.length : state.words)
+    lengthValue.textContent = lengthRange.value
   }
 
   const syncOptions = () => {

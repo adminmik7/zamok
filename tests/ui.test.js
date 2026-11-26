@@ -26,6 +26,7 @@ import { loyaltyDetailScreen } from '../src/ui/screens/loyalty.js'
 import { unlockScreen } from '../src/ui/screens/unlock.js'
 import { itemCard } from '../src/ui/screens/list.js'
 import { DEFAULT_SETTINGS } from '../src/core/store.js'
+import { openGenerator } from '../src/ui/screens/generator.js'
 
 describe('toast', () => {
   it('keeps a persistent toast until it is tapped, then runs the action', () => {
@@ -756,6 +757,17 @@ describe('new item flow', () => {
     expect(holderLabel.querySelector('input').value).toBe('IVAN IVANOV')
 
     view.element.remove()
+  })
+
+  it('keeps the length slider mounted while it is dragged', () => {
+    openGenerator(vi.fn())
+    const range = document.querySelector('input[type="range"]')
+    range.value = '20'
+    range.dispatchEvent(new Event('input'))
+
+    expect(document.querySelector('input[type="range"]')).toBe(range)
+    expect(document.body.textContent).toContain('20')
+    closeTopModal()
   })
 
   it('shows the card expiry placeholder in upper case', () => {
