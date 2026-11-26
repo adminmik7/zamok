@@ -55,16 +55,16 @@ export function newItemScreen({ onBack, onPick }) {
   const options = NEW_ITEM_TYPES.map((type) =>
     el('button', {
       class:
-        'flex w-full items-center justify-between gap-3 rounded-[6px] border border-ink-800 bg-ink-900/70 p-4 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-900',
+        'flex w-full items-center gap-3 rounded-[6px] border border-ink-800 bg-ink-900/70 p-4 text-left transition active:scale-[0.99] hover:border-ink-700 hover:bg-ink-900',
       onclick: () => onPick(type)
     }, [
+      el('span', {
+        class: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-500 text-white shadow-soft'
+      }, [icon(type.icon, 'w-5 h-5')]),
       el('span', { class: 'min-w-0' }, [
         el('span', { class: 'block text-sm font-semibold text-ink-50', text: type.label }),
         el('span', { class: 'mt-0.5 block text-xs text-ink-500', text: type.description })
-      ]),
-      el('span', {
-        class: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-500 text-white shadow-soft'
-      }, [icon(type.icon, 'w-5 h-5')])
+      ])
     ])
   )
 

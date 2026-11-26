@@ -303,6 +303,18 @@ describe('new item flow', () => {
     view.element.remove()
   })
 
+  it('puts the type icon before the label on every option', () => {
+    const view = newItemScreen({ onBack: vi.fn(), onPick: vi.fn() })
+    const options = [...view.element.querySelectorAll('button')].slice(1)
+
+    expect(options).toHaveLength(5)
+    for (const option of options) {
+      expect(option.firstElementChild.querySelector('svg')).toBeTruthy()
+      expect(option.lastElementChild.querySelector('svg')).toBeNull()
+    }
+    view.element.remove()
+  })
+
   it('offers a discount card type', () => {
     const onPick = vi.fn()
     const view = newItemScreen({ onBack: vi.fn(), onPick })
