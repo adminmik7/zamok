@@ -819,7 +819,6 @@ function openEditor(id, preset = {}, restored = null) {
   })
   editorView = view
   mount(root, view.element)
-  if (!stored) view.focus()
 }
 
 function openCategories() {

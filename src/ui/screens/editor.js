@@ -135,7 +135,7 @@ export function editorScreen({ item, preset = {}, defaultCategory = 'other', onC
       }
     }
   })
-  const cardExpiryField = field({ label: 'Срок действия', value: draft.cardExpiry, placeholder: 'хх/хх', inputmode: 'numeric' })
+  const cardExpiryField = field({ label: 'Срок действия', value: draft.cardExpiry, placeholder: 'ХХ/ХХ', inputmode: 'numeric' })
   const cardCvvField = field({ label: 'CVV', value: draft.cardCvv, type: 'password', placeholder: '123', inputmode: 'numeric', reveal: true })
   const cardPinField = field({ label: 'PIN', value: draft.cardPin, type: 'password', placeholder: '••••', inputmode: 'numeric', reveal: true })
   const cardHolderField = field({ label: 'Владелец', value: draft.cardHolder, placeholder: 'IVAN IVANOV' })

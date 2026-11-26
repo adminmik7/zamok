@@ -750,12 +750,22 @@ describe('new item flow', () => {
 
     const numberInput = view.element.querySelector('input[placeholder="0000 0000 0000 0000"]')
     expect(numberInput.value).toBe('4111 1111 1111 1111')
-    const expiryInput = view.element.querySelector('input[placeholder="хх/хх"]')
+    const expiryInput = view.element.querySelector('input[placeholder="ХХ/ХХ"]')
     expect(expiryInput.value).toBe('01/26')
     const holderLabel = [...view.element.querySelectorAll('label')].find((label) => label.textContent.startsWith('Владелец'))
     expect(holderLabel.querySelector('input').value).toBe('IVAN IVANOV')
 
     view.element.remove()
+  })
+
+  it('shows the card expiry placeholder in upper case', () => {
+    const view = editorScreen({
+      preset: { type: 'card' },
+      onCancel: vi.fn(),
+      onSave: vi.fn()
+    })
+
+    expect(view.element.querySelector('input[placeholder="ХХ/ХХ"]')).toBeTruthy()
   })
 
   it('formats card number and owner in the card editor', () => {
@@ -812,7 +822,7 @@ describe('new item flow', () => {
     })
     document.body.append(view.element)
 
-    const expiry = view.element.querySelector('input[placeholder="хх/хх"]')
+    const expiry = view.element.querySelector('input[placeholder="ХХ/ХХ"]')
     expect(expiry.value).toBe('12/23')
     expiry.value = '0930'
     expiry.dispatchEvent(new Event('input'))
