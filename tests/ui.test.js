@@ -1488,6 +1488,32 @@ describe('unlock screen', () => {
     expect(biometric.classList.contains('w-12')).toBe(true)
   })
 
+  it('hides the biometric button when biometrics are not ready', () => {
+    const view = unlockScreen({
+      mode: 'unlock',
+      onSubmit: vi.fn(),
+      onBiometric: vi.fn(),
+      biometricsReady: false
+    })
+
+    expect(view.element.querySelector('[aria-label="Войти по биометрии"]')).toBeNull()
+  })
+
+  it('calls onBiometric when the round button is tapped', () => {
+    const onBiometric = vi.fn()
+    const view = unlockScreen({
+      mode: 'unlock',
+      onSubmit: vi.fn(),
+      onBiometric,
+      biometricsReady: true
+    })
+    const biometric = view.element.querySelector('[aria-label="Войти по биометрии"]')
+
+    biometric.click()
+
+    expect(onBiometric).toHaveBeenCalledOnce()
+  })
+
   it('never puts the cursor into the password field by itself', () => {
     vi.useFakeTimers()
     try {
