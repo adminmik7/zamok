@@ -1506,7 +1506,7 @@ describe('unlock screen', () => {
     expect(biometric.textContent).toBe('')
   })
 
-  it('makes the biometric button round, inverted and lowered', () => {
+  it('makes the biometric button round, transparent and twice as large', () => {
     const view = unlockScreen({
       mode: 'unlock',
       onSubmit: vi.fn(),
@@ -1519,10 +1519,11 @@ describe('unlock screen', () => {
 
     expect(biometric.classList.contains('rounded-full')).toBe(true)
     expect(biometric.classList.contains('mx-auto')).toBe(true)
-    expect(biometric.classList.contains('h-12')).toBe(true)
-    expect(biometric.classList.contains('w-12')).toBe(true)
-    expect(biometric.classList.contains('bg-ink-50')).toBe(true)
+    expect(biometric.classList.contains('h-24')).toBe(true)
+    expect(biometric.classList.contains('w-24')).toBe(true)
+    expect(biometric.classList.contains('bg-ink-50')).toBe(false)
     expect(biometric.classList.contains('text-accent-500')).toBe(true)
+    expect(biometric.querySelector('svg').classList.contains('w-12')).toBe(true)
     expect(biometric.parentElement.classList.contains('pt-4')).toBe(true)
   })
 

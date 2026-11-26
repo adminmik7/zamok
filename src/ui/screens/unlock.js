@@ -124,11 +124,11 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
           el('button', {
             'aria-label': 'Войти по биометрии',
             class:
-              'mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ink-50 text-accent-500 shadow-soft transition active:scale-[0.98] hover:bg-ink-100',
+              'mx-auto flex h-24 w-24 items-center justify-center rounded-full text-accent-500 transition active:scale-[0.98] hover:text-accent-400',
             onclick: async () => {
               await onBiometric()
             }
-          }, [icon(ICONS.fingerprint, 'w-6 h-6')])
+          }, [icon(ICONS.fingerprint, 'w-12 h-12')])
         ])
       : null
   ])
