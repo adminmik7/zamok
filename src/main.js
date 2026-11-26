@@ -1509,26 +1509,29 @@ async function deleteVaultFlow() {
 
 const LAUNCH_UPDATE_CHECK_DELAY_MS = 15 * 1000
 const LAUNCH_CHECK_MIN_INTERVAL_MS = 5 * 60 * 1000
+const BACKGROUND_UPDATE_CHECK_MS = 15 * 60 * 1000
 const UPDATE_NOTICE_TOAST_MS = 6000
 
 let updateNoticeVersion = ''
 let updateCheckTimer = null
+let backgroundUpdateTimer = null
 let pendingUpdateRelease = null
 
 async function notifyUpdate(version, release) {
-  if (!appIsActive) return
   if (updateNoticeVersion === version) return
   const seen = await readSeenVersions()
   if (updateNoticeVersion === version) return
-  if (!shouldNotifyUpdate({ screen: state.screen, version, seen })) return
+  if (!shouldNotifyUpdate({ screen: state.screen, version, seen, appIsActive })) return
   updateNoticeVersion = version
   pendingUpdateRelease = release
   if (isNative()) {
     await showUpdateNotification(version, release?.asset?.url)
-  } else {
+  } else if (appIsActive) {
     toast(`Доступна версия ${version}`, 'success', UPDATE_NOTICE_TOAST_MS, () => {
       if (release) downloadUpdate(release)
     })
+  } else {
+    updateNoticeVersion = ''
   }
 }
 
@@ -1552,6 +1555,13 @@ function cancelScheduledUpdateCheck() {
   if (!updateCheckTimer) return
   clearTimeout(updateCheckTimer)
   updateCheckTimer = null
+}
+
+function startBackgroundUpdateChecks() {
+  if (backgroundUpdateTimer) return
+  backgroundUpdateTimer = setInterval(() => {
+    void runLaunchUpdateCheck()
+  }, BACKGROUND_UPDATE_CHECK_MS)
 }
 
 async function runLaunchUpdateCheck() {
@@ -1613,6 +1623,7 @@ async function bootstrap() {
       tryAutoBiometric()
     } else {
       cancelScheduledUpdateCheck()
+      void runLaunchUpdateCheck()
     }
   })
 
@@ -1631,6 +1642,7 @@ async function bootstrap() {
   }
 
   scheduleUpdateCheck()
+  startBackgroundUpdateChecks()
 }
 
 bootstrap()

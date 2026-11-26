@@ -107,6 +107,7 @@ export async function showUpdateNotification(version, releaseUrl) {
         body: `Доступна версия ${version}`,
         extra: { releaseUrl },
         actionTypeId: 'tap-to-update',
+        isExactNotification: false,
       }]
     })
     return true

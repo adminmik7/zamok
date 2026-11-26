@@ -46,10 +46,10 @@ export async function rememberSeenVersion(version) {
   }
 }
 
-export function shouldNotifyUpdate({ screen = '', version = '', seen = [] } = {}) {
+export function shouldNotifyUpdate({ screen = '', version = '', seen = [], appIsActive = true } = {}) {
   const target = normalizeVersion(version)
   if (!target) return false
-  if (screen === 'settings') return false
+  if (appIsActive && screen === 'settings') return false
   const known = seen.map((item) => normalizeVersion(item))
   return !known.includes(target)
 }

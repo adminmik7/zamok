@@ -32,6 +32,10 @@ describe('shouldNotifyUpdate', () => {
     expect(shouldNotifyUpdate({ screen: 'settings', version: '1.13.0', seen: [] })).toBe(false)
   })
 
+  it('allows a notification while the app is in background even from settings', () => {
+    expect(shouldNotifyUpdate({ screen: 'settings', appIsActive: false, version: '1.13.0', seen: [] })).toBe(true)
+  })
+
   it('skips a version the user has already checked manually', () => {
     expect(shouldNotifyUpdate({ version: '1.13.0', seen: ['1.13.0'] })).toBe(false)
   })
