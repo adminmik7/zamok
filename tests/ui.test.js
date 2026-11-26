@@ -1488,6 +1488,47 @@ describe('transfer screen', () => {
 })
 
 describe('unlock screen', () => {
+  it('uses the same typography for the master password and the unlock button', () => {
+    const view = unlockScreen({
+      mode: 'unlock',
+      onSubmit: vi.fn(),
+      onBiometric: vi.fn(),
+      biometricsReady: false
+    })
+    const password = view.element.querySelector('input')
+    const submit = [...view.element.querySelectorAll('button')].find((node) =>
+      node.textContent.includes('Разблокировать')
+    )
+
+    expect(password.classList.contains('text-base')).toBe(true)
+    expect(password.classList.contains('font-semibold')).toBe(true)
+    expect(password.classList.contains('text-lg')).toBe(false)
+    expect(submit.classList.contains('text-base')).toBe(true)
+    expect(submit.classList.contains('font-semibold')).toBe(true)
+  })
+
+  it('hides the hint while the master password field is focused', () => {
+    const view = unlockScreen({
+      mode: 'unlock',
+      onSubmit: vi.fn(),
+      onBiometric: vi.fn(),
+      biometricsReady: false
+    })
+    document.body.append(view.element)
+    const input = view.element.querySelector('input')
+
+    expect(input.placeholder).toBe('Мастер-пароль')
+    input.focus()
+    expect(input.placeholder).toBe('')
+    input.blur()
+    expect(input.placeholder).toBe('Мастер-пароль')
+    input.focus()
+    input.value = 'secret'
+    input.blur()
+    expect(input.placeholder).toBe('')
+    view.element.remove()
+  })
+
   it('shows icons on unlock and biometric buttons', () => {
     const view = unlockScreen({
       mode: 'unlock',

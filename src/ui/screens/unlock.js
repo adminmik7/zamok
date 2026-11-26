@@ -34,15 +34,22 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
     type: 'password',
     placeholder: isCreate ? 'Придумайте мастер-пароль' : 'Мастер-пароль',
     autocomplete: isCreate ? 'new-password' : 'current-password',
-    class: 'h-11 w-full px-12 text-center text-lg tracking-wide'
+    class: 'h-11 w-full px-12 text-center text-base font-semibold'
   })
   const confirm = el('input', {
     type: 'password',
     placeholder: 'Повторите мастер-пароль',
     autocomplete: 'new-password',
-    class: 'h-11 w-full px-12 text-center text-lg tracking-wide'
+    class: 'h-11 w-full px-12 text-center text-base font-semibold'
   })
   const withReveal = (input) => {
+    const hint = input.placeholder
+    input.addEventListener('focus', () => {
+      input.placeholder = ''
+    })
+    input.addEventListener('blur', () => {
+      if (!input.value) input.placeholder = hint
+    })
     const eye = revealToggle()
     eye.classList.add('absolute', 'right-2', 'top-1/2', '-translate-y-1/2')
     return el('div', { class: 'relative flex items-center' }, [input, eye])
