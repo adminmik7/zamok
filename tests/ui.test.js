@@ -1506,7 +1506,7 @@ describe('unlock screen', () => {
     expect(biometric.textContent).toBe('')
   })
 
-  it('makes the biometric button round and centred', () => {
+  it('makes the biometric button round, inverted and lowered', () => {
     const view = unlockScreen({
       mode: 'unlock',
       onSubmit: vi.fn(),
@@ -1521,6 +1521,9 @@ describe('unlock screen', () => {
     expect(biometric.classList.contains('mx-auto')).toBe(true)
     expect(biometric.classList.contains('h-12')).toBe(true)
     expect(biometric.classList.contains('w-12')).toBe(true)
+    expect(biometric.classList.contains('bg-ink-50')).toBe(true)
+    expect(biometric.classList.contains('text-accent-500')).toBe(true)
+    expect(biometric.parentElement.classList.contains('pt-4')).toBe(true)
   })
 
   it('hides the biometric button when biometrics are not ready', () => {

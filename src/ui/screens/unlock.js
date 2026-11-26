@@ -120,14 +120,16 @@ export function unlockScreen({ mode, onSubmit, onBiometric, onReset, biometricsR
       submit
     ]),
     biometricsReady
-      ? el('button', {
-          'aria-label': 'Войти по биометрии',
-          class:
-            'mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-500 text-white shadow-soft transition active:scale-[0.98] hover:bg-accent-400',
-          onclick: async () => {
-            await onBiometric()
-          }
-        }, [icon(ICONS.fingerprint, 'w-6 h-6')])
+      ? el('div', { class: 'pt-4' }, [
+          el('button', {
+            'aria-label': 'Войти по биометрии',
+            class:
+              'mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ink-50 text-accent-500 shadow-soft transition active:scale-[0.98] hover:bg-ink-100',
+            onclick: async () => {
+              await onBiometric()
+            }
+          }, [icon(ICONS.fingerprint, 'w-6 h-6')])
+        ])
       : null
   ])
 
