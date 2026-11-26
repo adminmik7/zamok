@@ -65,6 +65,16 @@ describe('card brand marks', () => {
     expect(hero.querySelector('svg[viewBox="0 0 64 48"]')).toBeNull()
   })
 
+  it('enlarges the chip image by half', () => {
+    const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn() })
+    const hero = view.element.querySelector('div[style*="linear-gradient"]')
+    const chip = hero.querySelector('img[src="./chip-flaticon.png"]')
+
+    expect(chip.classList.contains('h-12')).toBe(true)
+    expect(chip.classList.contains('w-[66px]')).toBe(true)
+    expect(chip.classList.contains('h-8')).toBe(false)
+  })
+
   it('keeps the card number on a single line', () => {
     const view = cardDetailScreen({ item, onBack: vi.fn(), onEdit: vi.fn() })
     document.body.append(view.element)

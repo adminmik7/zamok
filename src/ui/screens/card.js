@@ -160,7 +160,7 @@ export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboar
   })
   numberNodes.push(cardNumberText)
 
-  const chip = el('img', { src: './chip-flaticon.png', alt: '', class: 'mt-4 h-8 w-11 object-contain' })
+  const chip = el('img', { src: './chip-flaticon.png', alt: '', class: 'mt-4 h-12 w-[66px] object-contain' })
 
   const card = el('div', {
     class: 'cursor-pointer overflow-hidden rounded-[6px] p-5 shadow-lift',
