@@ -1,6 +1,15 @@
 const nfcReaderMock = vi.hoisted(() => vi.fn())
 vi.mock('../src/ui/components/nfc-card.js', () => ({ openNfcCardReader: nfcReaderMock }))
 
+const clipboardMocks = vi.hoisted(() => ({
+  copyToClipboard: vi.fn(async () => {}),
+  clearClipboard: vi.fn(async () => {})
+}))
+vi.mock('../src/platform/native.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, ...clipboardMocks }
+})
+
 import { describe, expect, it, vi } from 'vitest'
 import { switchField, selectField, field } from '../src/ui/components/form.js'
 import { closeTopModal, openModal, toast } from '../src/ui/components/feedback.js'
@@ -970,6 +979,32 @@ describe('login detail screen', () => {
     view.element.remove()
   })
 
+  it('does not show a toast when a copied password is cleared', async () => {
+    vi.useFakeTimers()
+    try {
+      document.querySelector('#toast-host')?.replaceChildren()
+      const view = detailScreen({
+        item,
+        clipboardClearMs: 1000,
+        onBack: vi.fn(),
+        onEdit: vi.fn(),
+        onOpenUrl: vi.fn()
+      })
+      document.body.append(view.element)
+      view.element.querySelector('button[aria-label="Скопировать пароль"]').click()
+      for (let index = 0; index < 6; index += 1) await Promise.resolve()
+      vi.advanceTimersByTime(1000)
+      for (let index = 0; index < 6; index += 1) await Promise.resolve()
+
+      const host = document.querySelector('#toast-host')
+      expect(host.textContent).toContain('Пароль скопирован')
+      expect(host.textContent).not.toContain('Буфер обмена очищен')
+      view.element.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps a brand icon picked for the record instead of resetting to the globe', () => {
     const view = detailScreen({
       item: { ...item, icon: 'google', iconColor: '#ef4444' },
@@ -1588,6 +1623,32 @@ describe('card detail screen', () => {
 
     expect(view.element.textContent).toContain('4111 1111 1111 3035')
     view.element.remove()
+  })
+
+  it('does not show a toast when a copied card number is cleared', async () => {
+    vi.useFakeTimers()
+    try {
+      document.querySelector('#toast-host')?.replaceChildren()
+      const view = cardDetailScreen({
+        item,
+        clipboardClearMs: 1000,
+        onBack: vi.fn(),
+        onEdit: vi.fn(),
+        onDelete: vi.fn()
+      })
+      document.body.append(view.element)
+      view.element.querySelector('button[aria-label="Скопировать: Номер карты скопирован"]').click()
+      for (let index = 0; index < 6; index += 1) await Promise.resolve()
+      vi.advanceTimersByTime(1000)
+      for (let index = 0; index < 6; index += 1) await Promise.resolve()
+
+      const host = document.querySelector('#toast-host')
+      expect(host.textContent).toContain('Номер карты скопирован')
+      expect(host.textContent).not.toContain('Буфер обмена очищен')
+      view.element.remove()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps every copy icon in the same column', () => {

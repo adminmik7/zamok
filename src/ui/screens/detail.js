@@ -198,7 +198,7 @@ function copyAction(value, message, clipboardClearMs) {
     class: 'rounded-[6px] p-1.5 text-ink-400 transition active:scale-90 hover:bg-ink-800 hover:text-ink-100',
     'aria-label': `Скопировать: ${message}`,
     onclick: async () => {
-      await copySecret(value, { clearMs: clipboardClearMs, onClear: () => toast('Буфер обмена очищен', 'info', 1600) })
+      await copySecret(value, { clearMs: clipboardClearMs })
       toast(message, 'success', 1400)
     }
   }, [icon(ICONS.copy, 'w-5 h-5')])
@@ -315,10 +315,8 @@ export function detailScreen({ item, onBack, onEdit, onToggleFavorite, onOpenUrl
     passwordValue.textContent = revealed ? item.password : '••••••••••'
   }
 
-  const clearNotice = () => toast('Буфер обмена очищен', 'info', 1600)
-
   const copyPassword = async () => {
-    await copySecret(item.password, { clearMs: clipboardClearMs, onClear: clearNotice })
+    await copySecret(item.password, { clearMs: clipboardClearMs })
     hapticLight()
     toast('Пароль скопирован', 'success', 1400)
   }

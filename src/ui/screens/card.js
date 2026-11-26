@@ -102,10 +102,7 @@ const maskedSecret = (value) => (value ? '•'.repeat(Math.min(Math.max(String(v
 export function cardDetailScreen({ item, onBack, onEdit, onColorChange, clipboardClearMs = 30000 }) {
   const copy = async (value, message) => {
     if (!String(value || '').trim()) return
-    await copySecret(value, {
-      clearMs: clipboardClearMs,
-      onClear: () => toast('Буфер обмена очищен', 'info', 1600)
-    })
+    await copySecret(value, { clearMs: clipboardClearMs })
     hapticLight()
     toast(message, 'success', 1400)
   }
