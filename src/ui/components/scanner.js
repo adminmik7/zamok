@@ -74,7 +74,7 @@ export function openScanner({ title = 'Сканировать штрихкод',
   const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
 
   const body = el('div', { class: 'flex min-h-0 flex-1 flex-col items-center justify-center gap-4' }, [
-    el('div', { class: 'relative aspect-[3/4] max-h-full w-full max-w-sm overflow-hidden rounded-[6px] border border-ink-800 bg-black' }, [video, overlay]),
+    el('div', { class: 'relative aspect-[3/4] max-h-full w-full max-w-xs overflow-hidden rounded-[6px] border border-ink-800 bg-black', dataset: { scannerView: '' } }, [video, overlay]),
     el('div', { class: 'shrink-0 space-y-1.5' }, [hint, error])
   ])
 

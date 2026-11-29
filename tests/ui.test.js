@@ -372,6 +372,9 @@ describe('new item flow', () => {
     expect(modal.querySelector('[data-scanner-overlay]')).toBeTruthy()
     expect(modal.querySelectorAll('.scanner-corner')).toHaveLength(4)
     expect(modal.querySelector('.scanner-line')).toBeTruthy()
+    const view = modal.querySelector('[data-scanner-view]')
+    expect(view.classList.contains('max-w-xs')).toBe(true)
+    expect(view.parentElement.classList.contains('justify-center')).toBe(true)
     closeTopModal()
   })
 
