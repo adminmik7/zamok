@@ -368,7 +368,7 @@ describe('new item flow', () => {
     const modal = document.querySelector('.modal-fullscreen-safe')
 
     expect(modal.textContent).not.toContain('Ищу код')
-    expect(modal.textContent).not.toContain('Наведите камеру')
+    expect(modal.textContent).toContain('Наведите камеру на штрихкод')
     expect(modal.querySelector('[data-scanner-overlay]')).toBeTruthy()
     expect(modal.querySelectorAll('.scanner-corner')).toHaveLength(4)
     expect(modal.querySelector('.scanner-line')).toBeTruthy()

@@ -70,11 +70,12 @@ export function openScanner({ title = 'Сканировать штрихкод',
     el('span', { class: 'scanner-corner absolute bottom-8 right-8 h-9 w-9 rounded-br-lg border-b-4 border-r-4 border-accent-500' }),
     el('span', { class: 'scanner-line absolute top-1/2 left-1/5 h-0.5 w-3/5 -translate-y-1/2 rounded-full bg-accent-500 shadow-[0_0_12px_rgba(6,182,212,0.9)]' })
   ])
+  const hint = el('p', { class: 'text-center text-sm text-ink-400', text: 'Наведите камеру на штрихкод' })
   const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
 
   const body = el('div', { class: 'flex min-h-0 flex-1 flex-col items-center justify-center gap-4' }, [
     el('div', { class: 'relative aspect-[3/4] max-h-full w-full max-w-sm overflow-hidden rounded-[6px] border border-ink-800 bg-black' }, [video, overlay]),
-    el('div', { class: 'shrink-0' }, [error])
+    el('div', { class: 'shrink-0 space-y-1.5' }, [hint, error])
   ])
 
   let stream = null
@@ -190,6 +191,7 @@ export function openScanner({ title = 'Сканировать штрихкод',
     if (!navigator.mediaDevices?.getUserMedia) {
       error.textContent = 'Камера недоступна в этом приложении — введите штрихкод вручную'
       error.classList.remove('hidden')
+      hint.classList.add('hidden')
       return
     }
     try {
@@ -211,6 +213,7 @@ export function openScanner({ title = 'Сканировать штрихкод',
       console.error('Camera start failed:', error_)
       error.textContent = 'Не удалось включить камеру — разрешите доступ к камере и попробуйте снова'
       error.classList.remove('hidden')
+      hint.classList.add('hidden')
     }
   }
 
