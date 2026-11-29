@@ -27,6 +27,7 @@ import { unlockScreen } from '../src/ui/screens/unlock.js'
 import { itemCard } from '../src/ui/screens/list.js'
 import { DEFAULT_SETTINGS } from '../src/core/store.js'
 import { openGenerator } from '../src/ui/screens/generator.js'
+import { openScanner } from '../src/ui/components/scanner.js'
 
 describe('toast', () => {
   it('keeps a persistent toast until it is tapped, then runs the action', () => {
@@ -360,6 +361,18 @@ describe('new item flow', () => {
 
     expect(onSave.mock.calls[0][0].loyaltyBarcode).toBe('40063813339A1')
     view.element.remove()
+  })
+
+  it('shows a viewfinder overlay without idle hint texts', () => {
+    openScanner({ onScan: vi.fn() })
+    const modal = document.querySelector('.modal-fullscreen-safe')
+
+    expect(modal.textContent).not.toContain('Ищу код')
+    expect(modal.textContent).not.toContain('Наведите камеру')
+    expect(modal.querySelector('[data-scanner-overlay]')).toBeTruthy()
+    expect(modal.querySelectorAll('.scanner-corner')).toHaveLength(4)
+    expect(modal.querySelector('.scanner-line')).toBeTruthy()
+    closeTopModal()
   })
 
   it('opens the camera scanner from the barcode field', async () => {

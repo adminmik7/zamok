@@ -59,13 +59,22 @@ export function openScanner({ title = 'Сканировать штрихкод',
   video.autoplay = true
   video.className = 'h-full w-full bg-black object-cover'
 
-  const hint = el('p', { class: 'text-center text-sm text-ink-400', text: 'Наведите камеру на штрихкод' })
+  const overlay = el('div', {
+    class: 'pointer-events-none absolute inset-0',
+    dataset: { scannerOverlay: '' }
+  }, [
+    el('div', { class: 'absolute inset-0 bg-ink-950/25' }),
+    el('span', { class: 'scanner-corner absolute top-8 left-8 h-9 w-9 rounded-tl-lg border-t-4 border-l-4 border-accent-500' }),
+    el('span', { class: 'scanner-corner absolute top-8 right-8 h-9 w-9 rounded-tr-lg border-t-4 border-r-4 border-accent-500' }),
+    el('span', { class: 'scanner-corner absolute bottom-8 left-8 h-9 w-9 rounded-bl-lg border-b-4 border-l-4 border-accent-500' }),
+    el('span', { class: 'scanner-corner absolute bottom-8 right-8 h-9 w-9 rounded-br-lg border-b-4 border-r-4 border-accent-500' }),
+    el('span', { class: 'scanner-line absolute top-1/2 left-1/5 h-0.5 w-3/5 -translate-y-1/2 rounded-full bg-accent-500 shadow-[0_0_12px_rgba(6,182,212,0.9)]' })
+  ])
   const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
-  const status = el('p', { class: 'text-center text-xs text-ink-500', text: 'Ищу код…' })
 
   const body = el('div', { class: 'flex min-h-0 flex-1 flex-col items-center justify-center gap-4' }, [
-    el('div', { class: 'relative aspect-[3/4] max-h-full w-full max-w-sm overflow-hidden rounded-[6px] border border-ink-800 bg-black' }, [video]),
-    el('div', { class: 'shrink-0 space-y-1.5' }, [hint, status, error])
+    el('div', { class: 'relative aspect-[3/4] max-h-full w-full max-w-sm overflow-hidden rounded-[6px] border border-ink-800 bg-black' }, [video, overlay]),
+    el('div', { class: 'shrink-0' }, [error])
   ])
 
   let stream = null
@@ -165,17 +174,10 @@ export function openScanner({ title = 'Сканировать штрихкод',
           noHit = 0
         }
         failures = 0
-        status.textContent =
-          frame > 90
-            ? `Код не найден (${detector ? 'BarcodeDetector' : 'jsQR'}). Поднесите ближе, держите ровно и включите свет`
-            : 'Ищу код…'
-      } else {
-        status.textContent = 'Готовлю камеру…'
       }
     } catch (error) {
       failures += 1
       console.error('Barcode scan failed:', error)
-      status.textContent = 'Продолжаю искать…'
       if (failures > 30) {
         error.textContent = 'Не удалось распознать штрихкод. Поднесите карту ближе и держите ровно.'
         error.classList.remove('hidden')
@@ -188,7 +190,6 @@ export function openScanner({ title = 'Сканировать штрихкод',
     if (!navigator.mediaDevices?.getUserMedia) {
       error.textContent = 'Камера недоступна в этом приложении — введите штрихкод вручную'
       error.classList.remove('hidden')
-      hint.classList.add('hidden')
       return
     }
     try {
@@ -210,7 +211,6 @@ export function openScanner({ title = 'Сканировать штрихкод',
       console.error('Camera start failed:', error_)
       error.textContent = 'Не удалось включить камеру — разрешите доступ к камере и попробуйте снова'
       error.classList.remove('hidden')
-      hint.classList.add('hidden')
     }
   }
 
