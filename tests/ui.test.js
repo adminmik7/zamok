@@ -372,6 +372,8 @@ describe('new item flow', () => {
     expect(modal.querySelector('[data-scanner-overlay]')).toBeTruthy()
     expect(modal.querySelectorAll('.scanner-corner')).toHaveLength(4)
     expect(modal.querySelector('.scanner-line')).toBeTruthy()
+    expect(modal.querySelector('button[aria-label="Закрыть"]')).toBeNull()
+    expect(modal.querySelector('[data-scanner-body]').classList.contains('h-full')).toBe(true)
     const view = modal.querySelector('[data-scanner-view]')
     expect(view.classList.contains('max-w-xs')).toBe(true)
     expect(view.parentElement.classList.contains('justify-center')).toBe(true)

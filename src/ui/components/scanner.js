@@ -73,7 +73,10 @@ export function openScanner({ title = 'Сканировать штрихкод',
   const hint = el('p', { class: 'text-center text-sm text-ink-400', text: 'Наведите камеру на штрихкод' })
   const error = el('p', { class: 'hidden text-center text-sm text-danger-400' })
 
-  const body = el('div', { class: 'flex min-h-0 flex-1 flex-col items-center justify-center gap-4' }, [
+  const body = el('div', {
+    class: 'flex h-full min-h-0 flex-col items-center justify-center gap-4',
+    dataset: { scannerBody: '' }
+  }, [
     el('div', { class: 'relative aspect-[3/4] max-h-full w-full max-w-xs overflow-hidden rounded-[6px] border border-ink-800 bg-black', dataset: { scannerView: '' } }, [video, overlay]),
     el('div', { class: 'shrink-0 space-y-1.5' }, [hint, error])
   ])
@@ -100,6 +103,7 @@ export function openScanner({ title = 'Сканировать штрихкод',
     title,
     body,
     fullscreen: true,
+    dismissible: false,
     onClose: stop
   })
 
